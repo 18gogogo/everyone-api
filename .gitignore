@@ -1,0 +1,46 @@
+# 憑證與本機設定
+.env
+.env.*
+!.env.example
+admin_token.txt
+launch_config.json
+models.json
+*.pem
+*.key
+
+# 資料庫與備份
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+backup_*/
+backups/
+data/
+
+# 評測與速度原始資料
+runs/
+speed_runs/
+*.jsonl
+*.csv
+
+# 產生的報告；保留範例 report/example-*.html
+report/index.html
+report/output/
+
+# 日誌與快取
+*.log
+logs/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# 截圖與作業系統檔案
+*.png
+*.jpg
+*.jpeg
+*.webp
+.DS_Store
+Thumbs.db

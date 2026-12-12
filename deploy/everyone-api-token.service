@@ -1,0 +1,33 @@
+[Unit]
+Description=everyone-api TOKEN CONSOLE (usage dashboard + per-friend quota proxy)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# 改成實際的 Linux 使用者；不要用 root 長跑。
+User=YOUR_USER
+Group=YOUR_USER
+WorkingDirectory=/opt/everyone-api/token-console
+EnvironmentFile=-/etc/everyone-api/token-console.env
+Environment=PYTHONUNBUFFERED=1
+Environment=TOKEN_CONSOLE_DATA_DIR=/var/lib/everyone-api
+ExecStart=/opt/everyone-api/.venv/bin/python -u /opt/everyone-api/token-console/token_dash.py
+
+# 建立 /var/lib/everyone-api，擁有者為 User，權限 0700。
+StateDirectory=everyone-api
+StateDirectoryMode=0700
+
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

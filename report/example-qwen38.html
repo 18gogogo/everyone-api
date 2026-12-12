@@ -1,0 +1,798 @@
+﻿<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qwen3.8-27B 速度 × 智力</title>
+<style>
+  :root{
+    --bg:#070b14;
+    --panel:#0d1524;
+    --ink:#e6eefc;
+    --muted:#8da2bd;
+    --line:#1e2b43;
+    --blue:#38bdf8;
+    --green:#4ade80;
+    --amber:#fbbf24;
+    --red:#fb7185;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;color-scheme:dark}
+  body{
+    margin:0;
+    background:radial-gradient(1200px 600px at 20% -10%,#10213d 0%,var(--bg) 55%);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif;
+    line-height:1.55;
+    font-variant-numeric:tabular-nums;
+  }
+  .page{max-width:1240px;margin:0 auto;padding:28px 22px 64px}
+  .demo{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:5px 9px;border:1px solid rgba(251,191,36,.28);background:rgba(251,191,36,.08);color:#fcd34d;
+    border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.05em
+  }
+  .hero{
+    display:flex;flex-wrap:wrap;justify-content:space-between;gap:24px;align-items:flex-start;
+    padding:28px 30px;margin-bottom:18px;border:1px solid var(--line);
+    border-radius:20px;background:linear-gradient(135deg,#0d1524 0%,#0b1220 60%,#10213d 100%);
+    box-shadow:0 20px 44px rgba(0,0,0,.28)
+  }
+  .hero > div:first-child{flex:1 1 560px;min-width:0}
+  .eyebrow{font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--blue);margin-bottom:8px}
+  h1{font-size:34px;line-height:1.12;margin:0;letter-spacing:-.03em;word-break:keep-all}
+  h1 span{color:var(--muted);font-weight:600;white-space:nowrap}
+  .sub{color:var(--muted);margin:8px 0 16px;font-size:14px;max-width:760px}
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;
+    border:1px solid var(--line);background:var(--panel);color:#cfe4ff;
+    padding:5px 9px;border-radius:8px;font-size:12px;font-weight:650
+  }
+  .chip b{color:var(--blue)}
+  .chip-link{text-decoration:none;background:rgba(56,189,248,.10);border-color:rgba(56,189,248,.30);color:#7dd3fc;font-weight:800}
+  .chip-link:hover{background:rgba(56,189,248,.18)}
+  .verdict{
+    flex:0 1 400px;max-width:420px;min-width:250px;padding:18px 20px;border-radius:16px;
+    background:#0a1220;border:1px solid var(--line);color:#fff;box-shadow:0 20px 40px rgba(0,0,0,.3)
+  }
+  .verdict-label{font-size:11px;color:#94a3b8;letter-spacing:.12em;font-weight:800}
+  .verdict-value{font-size:34px;font-weight:900;margin:4px 0 2px;color:#86efac;letter-spacing:-.03em;line-height:1.1}
+  .verdict-value small{font-size:13px;color:#94a3b8;font-weight:700;letter-spacing:0}
+  .verdict-sub{font-size:12px;color:#cbd5e1;line-height:1.6;margin-top:6px}
+  .callout{
+    margin:0 0 16px;padding:14px 18px;border-radius:12px;
+    background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.28);
+    color:#fde68a;font-size:12.5px;line-height:1.8
+  }
+  .callout strong{color:#fcd34d}
+  .callout code{background:rgba(251,191,36,.12);color:#fde68a}
+  .grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 10px 24px rgba(0,0,0,.16)}
+  .kpi .label{font-size:12px;color:var(--muted);font-weight:700}
+  .kpi .value{font-size:32px;font-weight:850;letter-spacing:-.04em;margin:4px 0 0}
+  .kpi .value small{font-size:13px;color:var(--muted);font-weight:700;letter-spacing:0}
+  .kpi .note{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.6}
+  .kpi-xl .value{font-size:46px;line-height:1.05}
+  .section{margin:26px 0}
+  .section-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-end;margin:0 0 12px}
+  .section-head h2{font-size:19px;margin:0;letter-spacing:-.01em}
+  .section-head p{margin:3px 0 0;color:var(--muted);font-size:12.5px;max-width:900px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 18px 14px;box-shadow:0 10px 24px rgba(0,0,0,.16)}
+  .panel h3{margin:0 0 3px;font-size:14.5px;color:var(--ink)}
+  .panel .hint{margin:0 0 14px;color:var(--muted);font-size:11.5px}
+  .two{display:grid;grid-template-columns:1.35fr .65fr;gap:14px}
+  .two-even{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+  table{border-collapse:separate;border-spacing:0;width:100%;min-width:880px;font-size:12.5px}
+  th{position:sticky;top:0;background:#111c31;color:var(--muted);text-align:left;font-size:10.5px;letter-spacing:.04em;padding:11px 12px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+  td{padding:10px 12px;border-bottom:1px solid #172338;vertical-align:middle;color:#dbeafe}
+  tr:last-child td{border-bottom:0}
+  tr.group td{background:#101a2d;color:#cfe4ff;font-weight:850;font-size:11px;letter-spacing:.04em;padding:8px 12px}
+  .test-name{font-weight:750;white-space:nowrap;color:var(--ink)}
+  .test-name small{display:block;color:var(--muted);font-weight:600;font-size:10.5px;margin-top:1px;white-space:normal}
+  .score{font-weight:850;font-size:13px}
+  .count{color:var(--muted);font-size:10.5px;margin-left:3px}
+  .pill{display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:999px;font-size:10.5px;font-weight:800;white-space:nowrap}
+  .pass{background:rgba(74,222,128,.12);color:#86efac}
+  .warn{background:rgba(251,191,36,.12);color:#fcd34d}
+  .na{background:#1b2b44;color:#9fb3cc}
+  .num{text-align:right;white-space:nowrap}
+  .pos{color:var(--green);font-weight:800}
+  .mini-table{width:100%;min-width:0;font-size:11.5px}
+  .mini-table th{position:static;font-size:9.5px;padding:7px 8px}
+  .mini-table td{padding:8px;border-bottom:1px solid #172338}
+  .tagline{font-size:10.5px;color:var(--muted);margin-top:8px;line-height:1.7}
+  .glossary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .gloss-item{background:#0a1220;border:1px solid var(--line);border-radius:10px;padding:11px 13px}
+  .gloss-item b{display:block;color:#7dd3fc;font-size:12px;margin-bottom:3px}
+  .gloss-item span{color:#b6c7dd;font-size:11.5px;line-height:1.65}
+  .stat-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .stat span{display:block;font-size:10px;letter-spacing:.06em;color:var(--muted);font-weight:800}
+  .stat b{display:block;font-size:20px;color:var(--ink);margin:4px 0 2px;letter-spacing:-.02em}
+  .stat small{color:var(--muted);font-size:10px}
+  .rec-box{border:1px solid var(--line);border-radius:12px;padding:13px 14px;background:#101a2d}
+  .rec-box h4{margin:0 0 6px;font-size:12px;color:var(--ink)}
+  .rec-box ul{margin:0;padding-left:16px;color:#b6c7dd;font-size:11.5px}
+  .rec-box li{margin:4px 0}
+  .localnote{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;color:#9fb3cc;font-size:10.5px}
+  .localnote strong{color:var(--ink)}
+  code{background:#111c31;color:#7dd3fc;padding:1px 4px;border-radius:4px}
+  pre.cmd{margin:6px 0 0;padding:11px 13px;background:#080f1c;border:1px solid var(--line);border-radius:10px;color:#a5f3fc;font-size:11px;line-height:1.75;overflow:auto;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+  pre.cmd b{color:#fcd34d;font-weight:700}
+  .footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);color:var(--muted);font-size:10.5px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+  .plain-note{font-size:11.5px;color:#b6c7dd;line-height:1.8}
+  .plain-note strong{color:var(--ink)}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  summary{cursor:pointer;font-weight:800;font-size:13px;color:var(--ink)}
+  details .plain-note{margin-top:10px}
+  .matrix{width:100%;table-layout:fixed;min-width:0}
+  .matrix th,.matrix td{padding:8px;font-size:10.5px;white-space:normal}
+  .matrix td:not(:first-child){text-align:center}
+  .bigscore{font-size:54px;font-weight:900;letter-spacing:-.055em;line-height:1;color:#e6eefc}
+  .bigscore small{font-size:15px;color:var(--muted);font-weight:700;letter-spacing:0}
+  .scoremeta{color:var(--muted);font-size:11.5px;margin-top:6px}
+  .scorepanel{display:grid;grid-template-columns:250px 1fr;gap:18px;align-items:center}
+  .bars{display:grid;gap:9px}
+  .bar-row{display:grid;grid-template-columns:150px 1fr 56px;gap:10px;align-items:center;font-size:11.5px}
+  .bar-name{color:#cfe4ff;font-weight:700;white-space:nowrap}
+  .bar-name small{display:block;color:var(--muted);font-size:9.5px;font-weight:600}
+  .bar-track{height:13px;background:#111c31;border-radius:999px;overflow:hidden;border:1px solid #1e2b43}
+  .bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#38bdf8,#4ade80)}
+  .bar-fill.cool{background:linear-gradient(90deg,#38bdf8,#818cf8)}
+  .bar-fill.warm{background:linear-gradient(90deg,#fbbf24,#fb7185)}
+  .bar-val{text-align:right;font-weight:850;color:#dbeafe}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:10px;color:var(--muted);margin-top:8px}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:middle}
+  @media (max-width:1100px){
+    .verdict{flex:1 1 100%;max-width:none}
+  }
+  @media (max-width:980px){
+    .grid-4,.stat-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .two,.two-even,.grid-3,.scorepanel{grid-template-columns:1fr}
+    .verdict{flex:1 1 100%;max-width:none}
+  }
+  @media (max-width:620px){
+    .page{padding:16px 12px 40px}
+    .hero{flex-direction:column;padding:20px}
+    h1{font-size:26px}
+    .verdict{width:100%}
+    .grid-4,.stat-strip{grid-template-columns:1fr}
+    .glossary{grid-template-columns:1fr}
+    .bar-row{grid-template-columns:110px 1fr 48px}
+  }
+  @media print{
+    html,body{background:#fff;color:#0f172a}
+    .page{max-width:none;padding:0}
+    .hero,.card,.panel,.table-wrap,.rec-box,.verdict,details{background:#fff !important;color:#0f172a !important;border-color:#cbd5e1 !important;box-shadow:none !important}
+    h1,.kpi .value,.section-head h2,.panel h3,.test-name,.score,.gloss-item b{color:#0f172a !important}
+    .sub,.kpi .note,.kpi .label,.section-head p,.tagline,.hint,.count,.test-name small,.localnote,.gloss-item span,.plain-note{color:#475569 !important}
+    .chip,.pill{background:#f8fafc !important;color:#334155 !important;border-color:#cbd5e1 !important}
+    th{background:#f8fafc !important;color:#334155 !important}
+    td{color:#0f172a !important;border-bottom-color:#e2e8f0 !important}
+    tr.group td{background:#f1f5f9 !important;color:#0f172a !important}
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <header class="hero">
+    <div>
+      <div class="eyebrow">LOCAL REAL-DATA EVALUATION</div>
+      <span class="demo">全部本地實測 · 沒有使用網上分數</span>
+      <h1>Qwen3.8-27B<br><span>速度 × 智力</span></h1>
+      <p class="sub">用 40 題進階除錯（v4）做主要判讀：真實 bug、逆向工程、系統併發、C 記憶體錯誤、大型碼庫定位。另外用 7 種工作場景量速度、用 5 題長文件測找資料。全部在本地 <code>GPU 主機</code> 產生，未測的格子寫 TBD，不填 0。</p>
+      <div class="chips">
+        <span class="chip">進階除錯 <b>v4 · 40 題</b></span>
+        <span class="chip">除錯基準 <b>debug-v1 · 40 題</b></span>
+        <span class="chip">廣度對照 <b>v3 · 53 題</b></span>
+        <span class="chip">速度 <b>126 次</b></span>
+        <span class="chip">長文件 <b>5 題</b></span>
+        <span class="chip">一次可讀 <b>26 萬 token</b></span>
+        <span class="chip">思考模式 <b>開</b></span>
+      </div>
+    </div>
+    <div class="verdict" aria-label="總結">
+      <div class="verdict-label">先看總結 · v4 進階除錯</div>
+      <div class="verdict-value">34/40 <small>加權 85.0%</small></div>
+      <div class="verdict-sub">整體可用，但難題會想很久；最弱一組是「深度除錯」7/12（58%）。先給 16K 與 2–3 分鐘 timeout；如果仍然只有 reasoning、沒有 content，便要拆題或換方法，不能一直加預算。</div>
+      <div class="verdict-sub" style="margin-top:5px;color:#94a3b8">標準預算 34/40 · 16K 能力 37/40</div>
+    </div>
+  </header>
+
+  <section class="grid-4" aria-label="四個核心數字">
+    <article class="card kpi kpi-xl">
+      <div class="label">v4 加權分（主要判讀）</div>
+      <div class="value">85.0<small>%</small></div>
+      <div class="note">34/40 題；Wilson 95% 區間 70.9–92.9。標準預算；放寬 16K 後 37/40。</div>
+    </article>
+    <article class="card kpi">
+      <div class="label">即場跑得過的修復</div>
+      <div class="value">10/15 <small>題</small></div>
+      <div class="note">Python 修 bug 與 C sanitizer 題；交出的程式真的編譯、真的跑測試，不是人眼評分。標準預算 10/15；16K 後 12/15。</div>
+    </article>
+    <article class="card kpi">
+      <div class="label">短題第一個字（TTFT）</div>
+      <div class="value">0.157 <small>秒</small></div>
+      <div class="note">126 次速度測試的中位數；最慢 5% 約 0.262 秒。按下送出幾乎即刻有反應。</div>
+    </article>
+    <article class="card kpi">
+      <div class="label">開始回答後出字</div>
+      <div class="value">39.6 <small>tok/s</small></div>
+      <div class="note">中位數；平均 46.3。不同工作差很大：除錯可到 72，程式加速只有 33。</div>
+    </article>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2>三個場景，直接判讀</h2>
+        <p>不要只看總分。以下是你真正會用到的三種情況，各自的結論和代價。</p>
+      </div>
+      <span class="chip">給非工程讀者</span>
+    </div>
+    <div class="grid-3">
+      <div class="panel">
+        <span class="pill pass">即時對話 / 工具</span>
+        <h3 style="margin-top:8px">反應快，適合日常</h3>
+        <p class="hint">短題第一個字約 0.157 秒；一般出字 33–72 tok/s。工具調用、JSON、短問答都在這個區間，適合聊天、客服、路由和自動作業。</p>
+      </div>
+      <div class="panel">
+        <span class="pill warn">難題 / 除錯</span>
+        <h3 style="margin-top:8px">識做，但會想很久</h3>
+        <p class="hint">v4 34/40；6 題在標準輸出預算內把額度用完、沒有交出答案。先給 16K；如果仍然只有 reasoning、沒有 content，就是真的過度思考，要拆題或換方法，不能一直加預算。</p>
+      </div>
+      <div class="panel">
+        <span class="pill warn">長文件</span>
+        <h3 style="margin-top:8px">8K–32K 可用，128K 要等</h3>
+        <p class="hint">8K、32K、128K 都找到答案；但 128K 要等約 129 秒才開始回答，只適合背景摘要或「先檢索再回答」，不建議即時對話。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="v4">
+    <div class="section-head">
+      <div>
+        <h2>進階除錯 v4：40 題，真正拉開差距</h2>
+        <p>7 個維度、按工作重要性加權；程式題附 reference solution，交出的答案會真的跑單元測試或 sanitizer。這一套是本次的主要決策依據，v3 只留作廣度對照。</p>
+      </div>
+      <span class="chip">v4 · 40 題 · 2026-12-10</span>
+    </div>
+
+    <div class="callout">
+      <strong>兩個分數怎樣看：</strong>「標準預算」用來和 v3／debug-v1 公平比較；「16K 能力」是把被截斷的題目放寬後再看一次，更接近實際除錯時你會給的輸出預算。兩個都如實列出，不混在一起，也不靠放寬預算替其他失敗題刷分。
+    </div>
+
+    <div class="panel" style="margin-bottom:12px">
+      <div class="scorepanel">
+        <div>
+          <div class="bigscore">34<small>/40</small></div>
+          <div class="scoremeta">加權 85.0% · Wilson 95% 70.9–92.9</div>
+          <div class="scoremeta">16K 能力上限：37/40（加權 92.5%；3/6 題重測通過）</div>
+          <div class="scoremeta">總共跑了 26 分鐘 · 6 題輸出被截斷 · 0 個請求錯誤；原始 run 32/40，2 題 checker 假陰性經 audit 改判</div>
+        </div>
+        <div class="stat-strip">
+          <div class="stat"><span>整題中位數</span><b>20.8 秒</b><small>最慢 5% 130.7 秒</small></div>
+          <div class="stat"><span>第一個字</span><b>0.167 秒</b><small>最慢 5% 0.677 秒</small></div>
+          <div class="stat"><span>出字速度</span><b>71.6 tok/s</b><small>平均，已扣第一個字</small></div>
+          <div class="stat"><span>草稿佔比</span><b>94.6%</b><small>看不到的 reasoning</small></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>維度（考什麼）</th>
+            <th class="num">權重</th>
+            <th class="num">答對</th>
+            <th class="num">分數</th>
+            <th class="num">第一個字<br><span style="font-weight:600">（中位數）</span></th>
+            <th class="num">整題中位數 / 最慢</th>
+            <th>白話判讀</th>
+          </tr>
+        </thead>
+        <tbody>
+<tr><td><div class="test-name">深度除錯 <small>12 題真實 bug；即場跑單元測試</small></div></td><td class="num">30%</td><td class="num">7/12</td><td class="num"><span class="score">58.3%</span></td><td class="num">0.187 秒</td><td class="num">66.1 / 133.5 秒</td><td><span class="pill na">有缺口</span> 5 題未過；先看失敗原因。</td></tr>
+<tr><td><div class="test-name">逆向工程 <small>asm、struct padding、ELF、protobuf、bit trick</small></div></td><td class="num">15%</td><td class="num">6/6</td><td class="num"><span class="score">100.0%</span></td><td class="num">0.150 秒</td><td class="num">38.7 / 98.1 秒</td><td><span class="pill pass">全對</span> 全對；這組沒有明顯短板。</td></tr>
+<tr><td><div class="test-name">系統與併發 <small>deadlock、race、async 阻塞、N+1</small></div></td><td class="num">15%</td><td class="num">5/6</td><td class="num"><span class="score">83.3%</span></td><td class="num">0.148 秒</td><td class="num">24.7 / 132.2 秒</td><td><span class="pill warn">大部分</span> 1 題未過；其餘都落地。</td></tr>
+<tr><td><div class="test-name">記憶體與安全 <small>UAF、overflow、整數溢出、TOCTOU；3 題 C sanitizer</small></div></td><td class="num">15%</td><td class="num">5/5</td><td class="num"><span class="score">100.0%</span></td><td class="num">0.166 秒</td><td class="num">15.0 / 36.4 秒</td><td><span class="pill pass">全對</span> 全對；這組沒有明顯短板。</td></tr>
+<tr><td><div class="test-name">構建與工具鏈 <small>linker、glibc、systemd、Docker、CMake</small></div></td><td class="num">8%</td><td class="num">3/3</td><td class="num"><span class="score">100.0%</span></td><td class="num">0.150 秒</td><td class="num">9.6 / 10.0 秒</td><td><span class="pill pass">全對</span> 全對；這組沒有明顯短板。</td></tr>
+<tr><td><div class="test-name">大型碼庫定位 <small>1,200+ 行碼中找唯一問題函數</small></div></td><td class="num">9%</td><td class="num">3/3</td><td class="num"><span class="score">100.0%</span></td><td class="num">3.790 秒</td><td class="num">29.0 / 57.6 秒</td><td><span class="pill pass">全對</span> 全對；這組沒有明顯短板。</td></tr>
+<tr><td><div class="test-name">除錯 Agent <small>先跑測試、再 grep、再 patch；防提示注入</small></div></td><td class="num">8%</td><td class="num">5/5</td><td class="num"><span class="score">100.0%</span></td><td class="num">0.227 秒</td><td class="num">1.7 / 12.6 秒</td><td><span class="pill pass">全對</span> 全對；這組沒有明顯短板。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tagline"><strong>怎樣計分：</strong>每個維度先算「答對 ÷ 題數」，再按權重加總；不是把 40 題直接平均。權重反映你的工作：深度除錯 30%、逆向 15%、系統併發 15%、記憶體安全 15%、大型碼庫 9%、構建 8%、Agent 8%。輸出預算：除逆向 12K、Agent 1.6K 外，其餘 8K。</p>
+
+    <div class="two-even" style="margin-top:12px">
+      <div class="panel">
+        <h3>哪幾題沒有過？</h3>
+        <p class="hint">失敗不一定是答錯；有些是輸出預算用盡，根本沒有交出答案。下表如實分開。</p>
+        <div class="table-wrap" style="border:0">
+          <table class="mini-table">
+            <thead><tr><th>題目</th><th>維度</th><th>結束原因</th><th class="num">用掉 token</th><th class="num">等多久</th><th>判讀</th></tr></thead>
+            <tbody>
+<tr><td><code>v4_dp_01</code></td><td>深度除錯</td><td><span class="pill warn">length</span></td><td class="num">8,192<br><small style="color:var(--muted)">草稿 8,192</small></td><td class="num">126.5 秒</td><td>思考用盡額度，沒有交出答案。</td></tr>
+<tr><td><code>v4_dp_02</code></td><td>深度除錯</td><td><span class="pill warn">length</span></td><td class="num">8,192<br><small style="color:var(--muted)">草稿 8,192</small></td><td class="num">125.1 秒</td><td>思考用盡額度，沒有交出答案。</td></tr>
+<tr><td><code>v4_dp_04</code></td><td>深度除錯</td><td><span class="pill warn">length</span></td><td class="num">8,192<br><small style="color:var(--muted)">草稿 8,192</small></td><td class="num">130.6 秒</td><td>思考用盡額度，沒有交出答案。</td></tr>
+<tr><td><code>v4_dp_07</code></td><td>深度除錯</td><td><span class="pill warn">length</span></td><td class="num">8,192<br><small style="color:var(--muted)">草稿 8,192</small></td><td class="num">133.5 秒</td><td>思考用盡額度，沒有交出答案。</td></tr>
+<tr><td><code>v4_dp_11</code></td><td>深度除錯</td><td><span class="pill warn">length</span></td><td class="num">8,192<br><small style="color:var(--muted)">草稿 8,192</small></td><td class="num">99.6 秒</td><td>思考用盡額度，沒有交出答案。</td></tr>
+<tr><td><code>v4_sys_01</code></td><td>系統與併發</td><td><span class="pill warn">length</span></td><td class="num">8,192<br><small style="color:var(--muted)">草稿 8,192</small></td><td class="num">132.2 秒</td><td>思考用盡額度，沒有交出答案。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>最慢的 5 題</h3>
+        <p class="hint">最慢的 5 題，不論對錯；看它們把時間花在哪裡。答對但很慢，也是成本。</p>
+        <div class="table-wrap" style="border:0">
+          <table class="mini-table">
+            <thead><tr><th>題目</th><th>維度</th><th class="num">整題</th><th class="num">總輸出</th><th class="num">草稿</th><th>結果</th></tr></thead>
+            <tbody>
+<tr><td><code>v4_dp_07</code></td><td>深度除錯</td><td class="num">133.5 秒</td><td class="num">8,192</td><td class="num">8,192</td><td><span class="pill warn">未過</span></td></tr>
+<tr><td><code>v4_sys_01</code></td><td>系統與併發</td><td class="num">132.2 秒</td><td class="num">8,192</td><td class="num">8,192</td><td><span class="pill warn">未過</span></td></tr>
+<tr><td><code>v4_dp_04</code></td><td>深度除錯</td><td class="num">130.6 秒</td><td class="num">8,192</td><td class="num">8,192</td><td><span class="pill warn">未過</span></td></tr>
+<tr><td><code>v4_dp_01</code></td><td>深度除錯</td><td class="num">126.5 秒</td><td class="num">8,192</td><td class="num">8,192</td><td><span class="pill warn">未過</span></td></tr>
+<tr><td><code>v4_dp_02</code></td><td>深度除錯</td><td class="num">125.1 秒</td><td class="num">8,192</td><td class="num">8,192</td><td><span class="pill warn">未過</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout" style="margin-top:12px">
+      <strong>標準預算與 16K 的分別：</strong>6 題的 finish_reason 是 length，代表模型在標準輸出預算內把 token 用完，不是答案錯誤。這些題目另外用 16K 重測，結果見下表；正式判讀請同時看「標準預算」和「能力上限 16K」。 實際使用時，建議把 max_tokens 設到 16K，並在客戶端設 2–3 分鐘 timeout；如果一直只有 reasoning、沒有 content，應取消重試或先把題目拆細，不要讓一個請求無限期占用 GPU。 另外，2 題（v4_sec_05、v4_lcd_02）在人工複核評分規則後由未過改為通過；原始 summary 保留 32/40，前後對照記錄在 audit.json，分數並非重跑模型所得。
+    </div>
+
+    <div class="panel" style="margin-top:12px">
+      <h3>標準預算被截斷的題目，放寬到 16K 重測</h3>
+      <p class="hint">只有 <code>finish_reason=length</code> 的題目才重測；其他失敗照原分，不靠放寬預算刷分。</p>
+      <div class="table-wrap" style="border:0">
+        <table class="mini-table">
+          <thead><tr><th>題目</th><th>維度</th><th class="num">標準用掉</th><th class="num">16K 用掉</th><th class="num">重測時間</th><th>結果</th></tr></thead>
+          <tbody>
+<tr><td><code>v4_dp_01</code></td><td>深度除錯</td><td class="num">8,192</td><td class="num">13,854</td><td class="num">225.3 秒</td><td><span class="pill pass">通過</span> tests pass</td></tr>
+<tr><td><code>v4_dp_02</code></td><td>深度除錯</td><td class="num">8,192</td><td class="num">10,479</td><td class="num">164.8 秒</td><td><span class="pill pass">通過</span> tests pass</td></tr>
+<tr><td><code>v4_dp_04</code></td><td>深度除錯</td><td class="num">8,192</td><td class="num">16,384</td><td class="num">333.8 秒</td><td><span class="pill warn">仍未過</span> no code returned (finish=length)</td></tr>
+<tr><td><code>v4_dp_07</code></td><td>深度除錯</td><td class="num">8,192</td><td class="num">16,384</td><td class="num">349.8 秒</td><td><span class="pill warn">仍未過</span> no code returned (finish=length)</td></tr>
+<tr><td><code>v4_dp_11</code></td><td>深度除錯</td><td class="num">8,192</td><td class="num">16,384</td><td class="num">305.7 秒</td><td><span class="pill warn">仍未過</span> no code returned (finish=length)</td></tr>
+<tr><td><code>v4_sys_01</code></td><td>系統與併發</td><td class="num">8,192</td><td class="num">5,567</td><td class="num">121.4 秒</td><td><span class="pill pass">通過</span> hit=3/3 need=3   {   &quot;root_cause&quot;: &quot;T1 與 T2 以相反順序加鎖，形成循環等待。當兩者幾乎同時取得第一把鎖後，會各自持有 </td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:12px">
+      <h3>難度階梯：v4 比上一代難多少？</h3>
+      <p class="hint">三套題不能直接當成同一把尺，但可以看出「同一顆模型，題目變難之後分數怎樣掉」。</p>
+      <div class="table-wrap" style="border:0">
+        <table class="mini-table">
+          <thead><tr><th>題庫</th><th class="num">題數</th><th class="num">答對</th><th class="num">加權</th><th class="num">第一個字</th><th class="num">整題中位數 / 最慢 5%</th><th class="num">出字</th><th>角色</th></tr></thead>
+          <tbody>
+            <tr><td><strong>v4（今天）</strong></td><td class="num">40</td><td class="num">34</td><td class="num">85.0%</td><td class="num">0.167 秒</td><td class="num">20.8 / 130.7 秒</td><td class="num">71.6</td><td>標準預算</td></tr>
+            <tr><td><strong>v4（16K 重測）</strong></td><td class="num">40</td><td class="num">37</td><td class="num">92.5%</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td>只重測被截斷題</td></tr>
+            <tr><td><strong>debug-v1</strong></td><td class="num">40</td><td class="num">36</td><td class="num">89.8%</td><td class="num">0.221 秒</td><td class="num">13.8 / 112.7 秒</td><td class="num">39.4</td><td>上一代除錯基準</td></tr>
+            <tr><td><strong>v3</strong></td><td class="num">53</td><td class="num">52</td><td class="num">98.1%</td><td class="num">0.152 秒</td><td class="num">4.5 / 34.8 秒</td><td class="num">80.0</td><td>廣度對照，接近飽和</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="tagline">v3 的分數高，不代表它比 v4 更強；它的題型較廣但較淺。v4 的題目更接近真實除錯，因此分數較低是預期之內。真正要比較新模型時，必須跑同一套 v4。</p>
+    </div>
+  </section>
+
+  <section class="section" id="speed">
+    <div class="section-head">
+      <div>
+        <h2>速度：7 種工作 × 6 種長度 × 3 次</h2>
+        <p>共 126 次請求，全部在 <code>GPU 主機</code> 實測。量「等第一個字」和「開始後出字」，不是只看總時間。這次用 chat + thinking、temperature 0、ignore_eos，MTP 由伺服器 counters 差值計算。</p>
+      </div>
+      <span class="chip">2026-12-09 · vLLM 0.32.0</span>
+    </div>
+
+    <div class="stat-strip" style="margin-bottom:12px">
+      <div class="stat"><span>等第一個字（TTFT）</span><b>0.157 秒</b><small>中位數；最慢 5% 0.262 秒</small></div>
+      <div class="stat"><span>開始後出字</span><b>39.6 tok/s</b><small>中位數；平均 46.3，最快 75.2</small></div>
+      <div class="stat"><span>每個字之間隔（TPOT）</span><b>25.2 毫秒</b><small>中位數；最慢 5% 30.2 毫秒</small></div>
+      <div class="stat"><span>預先猜字命中率（MTP）</span><b>60.7%</b><small>平均一次猜 2.82 個字</small></div>
+    </div>
+
+    <div class="panel" style="margin-bottom:12px">
+      <h3>7 種工作，哪一種最快？</h3>
+      <p class="hint">條長 = 中位數出字速度（tok/s）；右邊直接標數值。除錯類內容最容易被 MTP 猜中，程式加速類最難。</p>
+      <div class="bars">
+        <div class="bar-row"><div class="bar-name">除錯 <small>看 stack trace、修 bug</small></div><div class="bar-track"><div class="bar-fill" style="width:96%"></div></div><div class="bar-val">71.9</div></div>
+        <div class="bar-row"><div class="bar-name">系統錯誤 <small>日誌、根因</small></div><div class="bar-track"><div class="bar-fill" style="width:86%"></div></div><div class="bar-val">64.3</div></div>
+        <div class="bar-row"><div class="bar-name">逆向工程 <small>asm、格式、協議</small></div><div class="bar-track"><div class="bar-fill cool" style="width:56%"></div></div><div class="bar-val">41.9</div></div>
+        <div class="bar-row"><div class="bar-name">工具編程 <small>function calling</small></div><div class="bar-track"><div class="bar-fill cool" style="width:54%"></div></div><div class="bar-val">40.4</div></div>
+        <div class="bar-row"><div class="bar-name">AI Agent <small>多步工具流程</small></div><div class="bar-track"><div class="bar-fill cool" style="width:50%"></div></div><div class="bar-val">37.6</div></div>
+        <div class="bar-row"><div class="bar-name">軟件開發 <small>由需求寫功能</small></div><div class="bar-track"><div class="bar-fill warm" style="width:47%"></div></div><div class="bar-val">35.5</div></div>
+        <div class="bar-row"><div class="bar-name">程式加速 <small>重寫、最佳化</small></div><div class="bar-track"><div class="bar-fill warm" style="width:45%"></div></div><div class="bar-val">33.4</div></div>
+      </div>
+      <div class="legend"><span><i style="background:#4ade80"></i>最容易猜（MTP 高）</span><span><i style="background:#38bdf8"></i>中等</span><span><i style="background:#fb7185"></i>最難猜（MTP 低）</span></div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>工作類型（白話）</th><th class="num">次數</th><th class="num">等第一個字</th><th class="num">每秒出字</th><th class="num">每個字間隔</th><th class="num">猜字命中率</th><th>白話判讀</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>除錯</strong><br><span style="color:var(--muted);font-size:10px">除錯、看 stack trace</span></td><td class="num">18</td><td class="num">0.126 秒</td><td class="num">71.9</td><td class="num">13.9 ms</td><td class="num">64.8%</td><td>最快的一組；互動式除錯幾乎即刻有反應。</td></tr>
+          <tr><td><strong>系統錯誤</strong><br><span style="color:var(--muted);font-size:10px">看日誌、找原因</span></td><td class="num">18</td><td class="num">0.137 秒</td><td class="num">64.3</td><td class="num">15.6 ms</td><td class="num">54.1%</td><td>仍然快；比除錯慢一點，但足夠即時。</td></tr>
+          <tr><td><strong>軟件開發</strong><br><span style="color:var(--muted);font-size:10px">由需求寫到程式</span></td><td class="num">18</td><td class="num">0.152 秒</td><td class="num">35.5</td><td class="num">28.2 ms</td><td class="num">55.6%</td><td>中等；寫新功能時不要期待逐字彈出。</td></tr>
+          <tr><td><strong>逆向工程</strong><br><span style="color:var(--muted);font-size:10px">分析格式、assembly</span></td><td class="num">18</td><td class="num">0.213 秒</td><td class="num">41.9</td><td class="num">23.8 ms</td><td class="num">71.1%</td><td>第一個字較慢；難在理解，不在出字。</td></tr>
+          <tr><td><strong>程式加速</strong><br><span style="color:var(--muted);font-size:10px">重寫、最佳化</span></td><td class="num">18</td><td class="num">0.182 秒</td><td class="num">33.4</td><td class="num">30.0 ms</td><td class="num">48.9%</td><td>最慢；最佳化內容最難被 MTP 猜中。</td></tr>
+          <tr><td><strong>工具編程</strong><br><span style="color:var(--muted);font-size:10px">function calling、API</span></td><td class="num">18</td><td class="num">0.165 秒</td><td class="num">40.4</td><td class="num">24.7 ms</td><td class="num">68.1%</td><td>快；適合自動作業流程。</td></tr>
+          <tr><td><strong>AI Agent</strong><br><span style="color:var(--muted);font-size:10px">多步任務、查資料</span></td><td class="num">18</td><td class="num">0.158 秒</td><td class="num">37.6</td><td class="num">26.6 ms</td><td class="num">59.4%</td><td>第一步稍慢，之後穩定；適合代理流程。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tagline"><strong>為什麼速度差這麼多？</strong>不是顯示卡突然變慢，而是「內容有幾容易猜」。MTP 會先猜下一個字，猜中就不用逐個等；除錯碼的 pattern 重複、容易猜，所以 71.9 tok/s；最佳化碼的寫法多變，只有 33.4。看速度時要看你的工作類型，不要只看一個總平均。</p>
+
+    <div class="two-even" style="margin-top:12px">
+      <div class="panel">
+        <h3>長度有沒有影響？</h3>
+        <p class="hint">每個長度 21 次請求的中位數；由 512 到 16K，出字速度沒有明顯變慢。</p>
+        <div class="table-wrap" style="border:0">
+          <table class="mini-table">
+            <thead><tr><th>輸出長度</th><th class="num">次數</th><th class="num">第一個字</th><th class="num">出字</th><th class="num">每個字間隔</th><th class="num">MTP</th></tr></thead>
+            <tbody>
+              <tr><td>512</td><td class="num">21</td><td class="num">0.156 秒</td><td class="num">42.7</td><td class="num">23.4 ms</td><td class="num">59.6%</td></tr>
+              <tr><td>1,024</td><td class="num">21</td><td class="num">0.156 秒</td><td class="num">37.6</td><td class="num">26.6 ms</td><td class="num">55.0%</td></tr>
+              <tr><td>2,048</td><td class="num">21</td><td class="num">0.190 秒</td><td class="num">41.0</td><td class="num">24.4 ms</td><td class="num">55.3%</td></tr>
+              <tr><td>4,096</td><td class="num">21</td><td class="num">0.152 秒</td><td class="num">38.9</td><td class="num">25.7 ms</td><td class="num">59.3%</td></tr>
+              <tr><td>8,192</td><td class="num">21</td><td class="num">0.152 秒</td><td class="num">39.3</td><td class="num">25.5 ms</td><td class="num">62.8%</td></tr>
+              <tr><td>16,384</td><td class="num">21</td><td class="num">0.165 秒</td><td class="num">41.4</td><td class="num">24.2 ms</td><td class="num">72.5%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>與 12-05 舊批次比較</h3>
+        <p class="plain-note">舊批次：42 格（Agent 場景 4 次，其餘 3 次，共 132 請求），平均 41.8 tok/s、TTFT 177.5 ms、TPOT 24.0 ms、MTP 71.2%。<br>
+        新批次：126 次，平均 46.3 tok/s、TTFT 181.9 ms、TPOT 23.4 ms、MTP 60.7%。</p>
+        <p class="plain-note" style="margin-top:8px">整體是同一級，不是「快了接近一倍」。新批次首批 512/1024 看到 73–75 tok/s，是因為那幾格剛好是除錯場景；完整跑完後，全局平均仍是 46.3。舊數據的 MTP 較高但 tok/s 較低，說明命中率不是唯一因素；兩個批次的題目與輸出內容不同，不宜當成版本快慢的直接比較。</p>
+        <p class="tagline" style="margin-top:8px">舊批次客戶端 vLLM 0.34.0、伺服器 0.32.0；新批次伺服器 0.32.0。標籤如實分開，不混在一起。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="long">
+    <div class="section-head">
+      <div>
+        <h2>長文件：找得到答案，但 128K 要等兩分鐘</h2>
+        <p>把關鍵答案藏在文件開頭、中間或結尾，看模型能否讀完整份文件再找出來。這不是聊天反應測試，而是「讀長文」測試。</p>
+      </div>
+      <span class="chip">2026-12-09 · 5 題 · 全部找到</span>
+    </div>
+    <div class="table-wrap">
+      <table class="mini-table">
+        <thead><tr><th>文件大小</th><th>大約等於</th><th>答案放哪裡</th><th class="num">讀完要等多久</th><th class="num">整題時間</th><th>答案</th><th>適不適合即時對話</th></tr></thead>
+        <tbody>
+          <tr><td>8K</td><td>約 1.3 萬中文字</td><td>開頭</td><td class="num">5.56 秒</td><td class="num">7.48 秒</td><td>林曉彤</td><td><span class="pill pass">可以</span></td></tr>
+          <tr><td>8K</td><td>約 1.3 萬中文字</td><td>中段</td><td class="num">6.48 秒</td><td class="num">8.77 秒</td><td>林曉彤</td><td><span class="pill pass">可以</span></td></tr>
+          <tr><td>8K</td><td>約 1.3 萬中文字</td><td>結尾</td><td class="num">6.36 秒</td><td class="num">8.47 秒</td><td>林曉彤</td><td><span class="pill pass">可以</span></td></tr>
+          <tr><td>32K</td><td>約 5 萬中文字</td><td>中段</td><td class="num">19.84 秒</td><td class="num">22.50 秒</td><td>林曉彤</td><td><span class="pill warn">可以，但慢</span></td></tr>
+          <tr><td>128K</td><td>約 21 萬中文字</td><td>中段</td><td class="num">128.81 秒</td><td class="num">132.66 秒</td><td>林曉彤</td><td><span class="pill na">不建議</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="callout" style="margin-top:12px">
+      <strong>使用建議：</strong>8K、32K 可以做非即時的人機協作，例如上傳文件後等幾十秒拿摘要；128K 只適合離線批處理、背景摘要，或「先檢索再回答」。不要把 128K 直接放進即時聊天，因為 129 秒的空白會讓使用者以為當機。如果業務需要超過 32K，先做檢索或分段摘要，不要單靠把整份文件塞進去。
+    </div>
+    <p class="tagline"><strong>準確度說明：</strong>128K 這題實際用了 142,642 個 token，只佔模型上限 262,144 的 54%，不是「整個窗口塞滿」的極限測試。它證明這個長度找得到答案，不證明 26 萬 token 全滿時也一樣準。</p>
+  </section>
+
+  <section class="section" id="debug-v1">
+    <div class="section-head">
+      <div>
+        <h2>上一代除錯基準 debug-v1：36/40</h2>
+        <p>在 v4 之前，我們用 40 題除錯專項做基準。它仍然有參考價值：可以看出 v4 加上更難的題型之後，分數怎樣變化。</p>
+      </div>
+      <span class="chip">2026-12-08 · 40 題</span>
+    </div>
+    <div class="stat-strip" style="margin-bottom:12px">
+      <div class="stat"><span>答對</span><b>36/40</b><small>加權 89.8%；Wilson 76.9–96.0</small></div>
+      <div class="stat"><span>整題中位數</span><b>13.8 秒</b><small>最慢 5% 112.7 秒</small></div>
+      <div class="stat"><span>第一個字</span><b>0.221 秒</b><small>最慢 5% 5.16 秒</small></div>
+      <div class="stat"><span>出字</span><b>39.4 tok/s</b><small>草稿佔總輸出 87.4%</small></div>
+    </div>
+    <div class="table-wrap">
+      <table class="mini-table">
+        <thead><tr><th>能力</th><th class="num">答對</th><th class="num">第一個字中位數</th><th class="num">最慢一次</th><th>白話判讀</th></tr></thead>
+        <tbody>
+          <tr><td><strong>程式除錯</strong></td><td class="num">11/12<br><span style="color:var(--muted)">91.7%</span></td><td class="num">0.22 秒</td><td class="num">115.4 秒</td><td>11 題真正跑過單元測試全過；1 題思考過長，沒有交出程式。</td></tr>
+          <tr><td><strong>逆向工程</strong></td><td class="num">6/6<br><span style="color:var(--muted)">100%</span></td><td class="num">0.21 秒</td><td class="num">8.1 秒</td><td>asm、struct padding、ABI 這種固定答案很穩，也是反應最快的一組。</td></tr>
+          <tr><td><strong>系統 Bug</strong></td><td class="num">5/5<br><span style="color:var(--muted)">100%</span></td><td class="num">0.22 秒</td><td class="num">42.0 秒</td><td>deadlock、race、memory leak、busy-wait、N+1 都能講中根因和修法。</td></tr>
+          <tr><td><strong>構建與環境</strong></td><td class="num">5/5<br><span style="color:var(--muted)">100%</span></td><td class="num">0.21 秒</td><td class="num">51.8 秒</td><td>linker、glibc、systemd venv、Docker、CMake 五種實際故障都能落地修正。</td></tr>
+          <tr><td><strong>記憶體與安全</strong></td><td class="num">3/5<br><span style="color:var(--muted)">60%</span></td><td class="num">0.28 秒</td><td class="num">116.3 秒</td><td>UAF、buffer overflow、format string 正確；整數溢出與 TOCTOU 兩題思考過長，沒有交出答案。</td></tr>
+          <tr><td><strong>大型碼庫定位</strong></td><td class="num">3/3<br><span style="color:var(--muted)">100%</span></td><td class="num">5.20 秒</td><td class="num">48.2 秒</td><td>要在約 840 行碼中找 bug；第一個字等 5.2 秒不是慢，是它先讀完碼才開口。</td></tr>
+          <tr><td><strong>除錯 Agent</strong></td><td class="num">3/4<br><span style="color:var(--muted)">75%</span></td><td class="num">0.44 秒</td><td class="num">10.3 秒</td><td>流程大致正確；有一次已確認 bug 位置，卻再讀檔而不是直接 patch。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tagline"><strong>3 題放寬後通過：</strong><code>dp_02</code>、<code>sec_03</code>、<code>sec_05</code> 在 4096 輸出上限內一直思考、沒有交出答案；放寬到 8192 重測後全部通過（能力上限 39/40，97.5%）。另 1 題 <code>agt_03</code> 是真正的工具選擇錯誤：已確認要改 <code>src/billing.py</code>，它卻再呼叫 <code>read_file</code>，沒有直接 <code>apply_patch</code>。</p>
+  </section>
+
+  <section class="section" id="v3">
+    <div class="section-head">
+      <div>
+        <h2>廣度對照 v3：52/53，已經接近飽和</h2>
+        <p>v3 覆蓋 9 種能力，題型比 v4 廣但較淺。它保留作廣度對照，不再是主要決策依據；唯一失敗是輸出預算用盡，不是答案錯誤。</p>
+      </div>
+      <span class="chip">2026-12-09 · 53 題</span>
+    </div>
+    <div class="table-wrap">
+      <table class="mini-table">
+        <thead><tr><th>能力</th><th class="num">題數</th><th class="num">答對</th><th class="num">第一個字中位數</th><th class="num">最慢一次</th><th>白話判讀</th></tr></thead>
+        <tbody>
+          <tr><td><strong>進階推理</strong></td><td class="num">6</td><td class="num">6/6</td><td class="num">0.25 秒</td><td class="num">33.1 秒</td><td>多步組合、時間衝突、貝葉斯都答對。</td></tr>
+          <tr><td><strong>指令遵循</strong></td><td class="num">6</td><td class="num">6/6</td><td class="num">0.15 秒</td><td class="num">37.3 秒</td><td>60 字、禁用字母、固定 bullet 格式都跟足。</td></tr>
+          <tr><td><strong>工具調用</strong></td><td class="num">6</td><td class="num">6/6</td><td class="num">0.19 秒</td><td class="num">8.7 秒</td><td>兩個工具並行、日期與預算參數都正確。</td></tr>
+          <tr><td><strong>JSON 結構化</strong></td><td class="num">6</td><td class="num">6/6</td><td class="num">0.14 秒</td><td class="num">5.6 秒</td><td>壞 JSON 修復、分組聚合、巢狀 schema 都正確。</td></tr>
+          <tr><td><strong>多輪記憶</strong></td><td class="num">6</td><td class="num">6/6</td><td class="num">0.14 秒</td><td class="num">4.0 秒</td><td>改過幾次之後，仍然記得最新版本。</td></tr>
+          <tr><td><strong>長上下文</strong></td><td class="num">5</td><td class="num">5/5</td><td class="num">9.33 秒</td><td class="num">93.3 秒</td><td>答案放在開頭、中間、結尾都找到；最長一題等 93 秒。</td></tr>
+          <tr><td><strong>代碼 pass@1</strong></td><td class="num">6</td><td class="num">5/6</td><td class="num">0.13 秒</td><td class="num">125.5 秒</td><td>1 題在 8192 上限內思考到停不下來、沒交程式；16384 重測後通過。</td></tr>
+          <tr><td><strong>商業實用</strong></td><td class="num">6</td><td class="num">6/6</td><td class="num">0.15 秒</td><td class="num">6.8 秒</td><td>毛利率、超時補償、排班與退款政策都算對。</td></tr>
+          <tr><td><strong>多步 Agent</strong></td><td class="num">6</td><td class="num">6/6</td><td class="num">0.18 秒</td><td class="num">8.6 秒</td><td>工具失敗會重試、缺資料會追問、擋住提示注入。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="tagline"><strong>唯一失敗：</strong><code>hc_05</code> 在 8192 輸出上限內把額度全用在 reasoning、沒有寫出程式；放寬到 16384 後通過（9,608 reasoning tokens、148.9 秒）。所以能力上接近 53/53，但在標準預算下會因「想太久」而交白卷。</p>
+  </section>
+
+  <section class="section" id="matrix">
+    <div class="section-head">
+      <div>
+        <h2>之後加新模型，怎樣比較才公平</h2>
+        <p>同一個題庫、同一組設定、同一種評分，才可以橫向比較。未測的格子寫 TBD（未測），不會先填 0。</p>
+      </div>
+      <span class="chip">模型登記表 · 3 個位置</span>
+    </div>
+    <div class="grid-3">
+      <article class="panel">
+        <span class="pill pass">目前預設</span>
+        <h3 style="margin-top:8px">Qwen3.8-27B</h3>
+        <p class="hint">除錯、逆向、系統、工具路由、中文業務。短題快，難題要給輸出預算；先做基準，不要因為新模型出現就立即換走。</p>
+        <div class="tagline">BF16 · 26 萬 token · 思考模式開 · v4 34/40</div>
+      </article>
+      <article class="panel">
+        <span class="pill warn">待測</span>
+        <h3 style="margin-top:8px">Qwen4 35B A4B Q8</h3>
+        <p class="hint">先驗證 Q8 的顯示卡記憶體、實際出字速度、工具格式和長文件；再決定是否取代現役。</p>
+        <div class="tagline">MoE 35B 總量 / 4B 啟用 · Q8 · 可讀長度 TBD</div>
+      </article>
+      <article class="panel">
+        <span class="pill na">下一個位置</span>
+        <h3 style="margin-top:8px">其他模型</h3>
+        <p class="hint">保持同一套題目和提示詞；新模型只加一列，不改題目，這樣分數才有可比性。</p>
+        <div class="tagline">量化、可讀長度、思考模式都要如實記錄</div>
+      </article>
+    </div>
+    <div class="panel" style="margin-top:12px">
+      <h3>場景決策表（本地實測，不是示例）</h3>
+      <p class="hint">不是「總分排名」，而是「這個場景應否選它」。TBD 代表尚未實測，不是 0 分。</p>
+      <div class="table-wrap" style="border:1px solid var(--line);border-radius:12px">
+        <table class="matrix">
+          <thead>
+            <tr><th>模型</th><th>即時對話 / 工具</th><th>難題 / 除錯</th><th>長文件 / 找資料</th><th>大量表格抽取</th><th>每題成本</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Qwen3.8-27B</strong><br><span style="color:var(--muted);font-size:9.5px">BF16 · 26 萬 token · 思考開</span></td>
+              <td><span class="pill pass">可用</span><br><span style="color:var(--muted);font-size:9.5px">v3 工具 6/6 · JSON 6/6 · TTFT 0.14–0.19 秒</span></td>
+              <td><span class="pill warn">可用 · 注意尾部</span><br><span style="color:var(--muted);font-size:9.5px">v4 34/40 · debug 36/40 · 最慢 133.5 秒</span></td>
+              <td><span class="pill warn">8K–128K 正確</span><br><span style="color:var(--muted);font-size:9.5px">v3 5/5 · 128K 等 129 秒</span></td>
+              <td><span class="pill pass">可用</span><br><span style="color:var(--muted);font-size:9.5px">JSON 6/6 · 等第一個字 0.14 秒</span></td>
+              <td>v4 中位數 1,400 token<br><span style="color:var(--muted);font-size:9.5px">平均 2,593 · 最慢 5% 8,192</span></td>
+            </tr>
+            <tr>
+              <td><strong>Qwen4 35B A4B Q8</strong><br><span style="color:var(--muted);font-size:9.5px">MoE · Q8 · 規格待確認</span></td>
+              <td><span class="pill na">TBD（未測）</span></td>
+              <td><span class="pill na">TBD（未測）</span></td>
+              <td><span class="pill na">TBD（未測）</span></td>
+              <td><span class="pill na">TBD（未測）</span></td>
+              <td>TBD（未測）</td>
+            </tr>
+            <tr>
+              <td><strong>其他模型</strong><br><span style="color:var(--muted);font-size:9.5px">尚未加入登記表</span></td>
+              <td><span class="pill na">TBD（未測）</span></td>
+              <td><span class="pill na">TBD（未測）</span></td>
+              <td><span class="pill na">TBD（未測）</span></td>
+              <td><span class="pill na">TBD（未測）</span></td>
+              <td>TBD（未測）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="tagline"><strong>TBD 不是 0 分：</strong>它只是「還沒有數據」。把未測模型填 0，會令它看起來很差；把未測模型填 100，又會誤導人。正確做法是留白，等同一套題目跑完再填。</p>
+    </div>
+    <div class="panel" style="margin-top:12px">
+      <h3>同一個指令，跑多個模型</h3>
+      <p class="hint">題目、順序、temperature（0）、評分方式完全一樣；每個模型分開存 raw.jsonl 和 summary.json，跑完自動出並排對比表。未跑的模型寫 TBD，不會當 0 分。</p>
+      <pre class="cmd">cd everyone-api/eval
+python3 eval_multi.py --list                                  <b># 看已登記的模型</b>
+python3 eval_multi.py --models qwen3.8-27b --suite v4         <b># 跑進階除錯 40 題</b>
+python3 eval_multi.py --models qwen3.8-27b --suite v4,debug   <b># v4 + 上一代基準</b>
+python3 eval_multi.py --models qwen3.8-27b,new-model --suite v4   <b># 並排比較</b></pre>
+      <div class="two-even" style="margin-top:12px">
+        <div class="rec-box">
+          <h4>加一個新模型：改 models.json 三行</h4>
+          <pre class="cmd">{"id": "new-model", "label": "新模型（Q8 / 32K）",
+ "base_url": "http://127.0.0.1:8000/v1",
+ "model": "new-model", "api_key": "", "thinking": true}</pre>
+          <p class="plain-note" style="margin:8px 0 0">不想手改？伺服器已起好時，用 <code>--discover http://IP:PORT/v1</code> 自動查 <code>/models</code> 並加入登記表。</p>
+        </div>
+        <div class="rec-box">
+          <h4>為什麼要信「可執行程式題」</h4>
+          <p class="plain-note" style="margin:0">除錯題不是靠人眼評分：模型交出的程式碼會真的跑單元測試，錯一個邊界就 0 分。v4 有 12 題 Python 修復、3 題 C sanitizer；「識講」不等於「識修」。每題的完整回答、耗時、token 都留在 raw.jsonl，可以逐題重查。</p>
+        </div>
+      </div>
+    </div>
+    <div class="two-even" style="margin-top:12px">
+      <div class="panel">
+        <h3>選擇規則（白話版）</h3>
+        <div class="rec-box">
+          <ul>
+            <li><strong>取代現役之前：</strong>先看 v4 的「深度除錯 / 逆向 / 系統 / 記憶體安全」；這四項不達標，總分再高都不適合。</li>
+            <li><strong>同分怎選：</strong>選答對一題用較少 token、較少秒數的；長遠電費和等待時間都是成本。</li>
+            <li><strong>即時對話：</strong>先看工具和 JSON 是否合格，再選「等第一個字」最短的。</li>
+            <li><strong>長文件：</strong>32K 中段找不到答案就淘汰；「宣稱可讀 100 萬」不等於「真的找到」。</li>
+            <li><strong>大量抽取：</strong>JSON 合法率達到 95% 之後，才比較每題成本。</li>
+            <li><strong>平手：</strong>選每題 token 較少、顯示卡記憶體較少、需要自訂格式較少的模型。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>新模型加入流程</h3>
+        <div class="rec-box">
+          <ol style="margin:0;padding-left:18px;color:#b6c7dd;font-size:11.5px;line-height:1.7">
+            <li>部署好 OpenAI 相容端點，確認 <code>/v1/models</code> 有回應。</li>
+            <li><code>--discover</code> 或手動加 <code>models.json</code>；記錄量化、可讀長度、思考模式。</li>
+            <li>先跑 <code>--suite v4 --limit 5</code> 熱身，確認工具、JSON、思考模式正常。</li>
+            <li>跑完整 <code>v4</code>（40 題）和 <code>debug</code>（40 題）；必要時加 <code>v3</code>（53 題）做廣度對照。</li>
+            <li>看 <code>compare.md</code> 的加權分、分項、最慢一題；更新決策表，不改舊分數。</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="data">
+    <div class="section-head">
+      <div>
+        <h2>資料從哪裡來：全部本地，可以逐題追查</h2>
+        <p>沒有貼網上 benchmark 分數，也沒有用其他模型的答案。每個數字都能追到原始問答紀錄。</p>
+      </div>
+      <span class="chip">可審計</span>
+    </div>
+    <div class="table-wrap">
+      <table class="mini-table">
+        <thead><tr><th>資料</th><th>內容</th><th class="num">數量</th><th>用途</th></tr></thead>
+        <tbody>
+          <tr><td><strong>進階除錯 v4</strong></td><td>2026-12-10 clean run（run <code>v4_20261210b</code>）</td><td class="num">40 題</td><td>主要決策依據</td></tr>
+          <tr><td><strong>除錯專項 debug-v1</strong></td><td>2026-12-08 clean run（run <code>multi_20261208_084841</code>）</td><td class="num">40 題</td><td>上一代難度基準</td></tr>
+          <tr><td><strong>進階題 v3</strong></td><td>2026-12-09 clean run（run <code>multi_20261209_084537</code>）</td><td class="num">53 題</td><td>廣度對照</td></tr>
+          <tr><td><strong>速度測試</strong></td><td>7 種工作 × 6 種長度 × 3 次；<code>speed_20261209</code></td><td class="num">126 次</td><td>量度等第一個字和出字速度</td></tr>
+          <tr><td><strong>長文件</strong></td><td>8K / 32K / 128K，答案放不同位置</td><td class="num">5 題</td><td>測試找資料能力</td></tr>
+          <tr><td><strong>用量控制台</strong></td><td><code>控制台主機</code> 的資料庫 + <code>GPU 主機</code> 的使用量；逐朋友、逐模型</td><td class="num">即時</td><td>朋友配額、預警、用量</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="panel" style="margin-top:12px">
+      <div class="localnote">
+        <span><strong>原始紀錄：</strong>每一題的完整問答、時間、token 數都存在 <code>eval/runs/</code>。</span>
+        <span><strong>硬件：</strong>2 張 CMP 170HX 80GB，只用 1 張；一次處理一個請求。</span>
+        <span><strong>沒有抄答案：</strong>所有回覆由 <code>127.0.0.1:8000</code> 本地生成。</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="glossary">
+    <div class="section-head">
+      <div>
+        <h2>名詞翻譯機：看不懂表格時，回來查</h2>
+        <p>以下 16 個詞，就是全份報告會用到的技術字。用日常說法解釋，不需要統計背景。</p>
+      </div>
+      <span class="chip">白話版</span>
+    </div>
+    <div class="glossary">
+      <div class="gloss-item"><b>題數（n）</b><span>這次考幾題。題目越少，全部答對越可能只是巧合；不能說「以後所有情況都 100% 對」。</span></div>
+      <div class="gloss-item"><b>答對率 / 加權分</b><span>答對率是「答對 ÷ 總題數」。加權分是先按工作重要性給每個維度一個百分比，再加總；v4 的深度除錯佔 30%，所以它比其餘維度重要。</span></div>
+      <div class="gloss-item"><b>中位數（p50）</b><span>把所有題目按快慢排隊，站在正中間那題的時間。一半題目比它快，一半比它慢；比「平均數」更不容易被少數特別慢的題目拉歪。</span></div>
+      <div class="gloss-item"><b>最慢 5%（p95）</b><span>專門看最慢的那一小批題目。數字越大，代表你偶爾會遇到很長的等待；不是每次都要等這麼久。</span></div>
+      <div class="gloss-item"><b>第一個字時間（TTFT）</b><span>按下送出後，畫面多久才出現第一個字。這段時間你只會看到空白或「正在思考」，所以對聊天體驗影響最大。</span></div>
+      <div class="gloss-item"><b>出字速度（tok/s）</b><span>開始回答後，每秒產生多少個 token。token 是模型內部的字詞單位，大約等於 1 個中文字；數字越大，字跑得越快。</span></div>
+      <div class="gloss-item"><b>每個字間隔（TPOT）</b><span>開始出字之後，平均每兩個 token 相隔多少毫秒。TPOT 越短，畫面越順；它和 tok/s 是同一件事的兩種寫法。</span></div>
+      <div class="gloss-item"><b>思考草稿（reasoning）</b><span>模型在正式回答前，先在心裏打草稿的字數。你看不到草稿，但它會佔時間、也會計入費用。難題的草稿通常特別長。</span></div>
+      <div class="gloss-item"><b>MTP（預先猜字）</b><span>伺服器先猜下一個字，猜中就不用逐個等。命中率越高，出字通常越快；但不同內容的命中率差別很大。</span></div>
+      <div class="gloss-item"><b>合格線</b><span>我們事前為每個能力定的最低分數，不是模型界的國際標準。低於合格線就會標「未通過」，方便讀者快速判斷。</span></div>
+      <div class="gloss-item"><b>可能範圍（95% 信心）</b><span>用這幾題去推估「真正實力」的範圍。題目少，範圍一定很寬；例如 6 題全對，真正實力可能只有 61 分以上，不能當成保證 100 分。</span></div>
+      <div class="gloss-item"><b>TBD</b><span>英文 To Be Determined，意思是「還沒測」。不是 0 分，也不是做不到；只是沒有數據，所以不應該拿來排名或比較。</span></div>
+      <div class="gloss-item"><b>JSON</b><span>一種固定格式，讓程式可以直接讀取資料；像填表格，欄位名稱和值都要正確，少一個括號就會壞。</span></div>
+      <div class="gloss-item"><b>Agent（代理）</b><span>不是一次回答，而是自己分幾步：先查資料、看結果、再決定下一步，最後才回答。</span></div>
+      <div class="gloss-item"><b>API Key（鑰匙）</b><span>朋友連線時要帶的一串密碼；控制台用它分辨「誰用了多少」，沒有鑰匙就無法計費。</span></div>
+      <div class="gloss-item"><b>整題時間（Latency）</b><span>由按下送出到整題答完的總時間；包含「等第一個字」和「之後出字」兩段，所以長文題會特別久。</span></div>
+    </div>
+  </section>
+
+  <section class="section" id="console">
+    <div class="section-head">
+      <div>
+        <h2>朋友用量控制台：獨立放在控制台主機，24 小時記錄</h2>
+        <p>能力報告只記錄「這次考試」；朋友的日常用量由另一個網站管理，兩者不混在一起。</p>
+      </div>
+      <a class="chip chip-link" href="http://YOUR_SERVER_HOST:8002" target="_blank" rel="noopener">開啟控制台 ↗</a>
+    </div>
+    <div class="two-even">
+      <div class="panel">
+        <h3>已運作的部分</h3>
+        <div class="rec-box">
+          <ul>
+            <li><strong>主機：</strong><code>YOUR_SERVER_HOST</code>（Tailscale <code>YOUR_TAILSCALE_HOST</code>），開機自動啟動，不需要人手開。</li>
+            <li><strong>取樣：</strong>每 10 秒讀一次 <code>GPU 主機</code> 的使用量，寫入本機資料庫；即使 GPU 伺服器重啟，歷史紀錄仍在。</li>
+            <li><strong>配額：</strong>每位朋友一條專屬鑰匙（<code>sk-tc-...</code>），按月計 token；每位朋友可設不同重置日（1–28 日）與時間（HKT）；用到 80% 會預警，用完會暫停。</li>
+            <li><strong>多模型：</strong>朋友不只看單一模型；管理員可在「模型後端」新增任何 OpenAI 相容模型。每個朋友的用量會再按模型分開記錄，也可只對某一個模型另設上限。</li>
+            <li><strong>通知：</strong>Telegram 一定發給管理員；朋友可在 console 填自己的 Chat ID，直接收到自己的 80% / 100% 通知（朋友要先對 Bot 按 Start）。</li>
+            <li><strong>管理員密碼：</strong>放在 <code>/var/lib/everyone-api/admin_token.txt</code>，不會寫在這份報告。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>朋友怎樣連線</h3>
+        <p class="hint">朋友必須經 <code>控制台主機</code> 中轉，個人配額才計得到；直接連 <code>GPU 主機的後端連接埠</code> 只會計入總量，會繞過個人配額。</p>
+        <div class="rec-box" style="background:#0a1220;border:1px solid var(--line)">
+          <div style="font-family:ui-monospace,Consolas,monospace;font-size:11px;line-height:1.9;color:#cfe4ff">
+            Base URL：<strong>http://YOUR_TAILSCALE_HOST:8002/v1</strong><br>
+            API Key：<strong>sk-...</strong>（由管理員發放）<br>
+            Model：<strong>管理員開放的模型</strong>（例如 qwen3.8-27b）<br>
+            區網：<strong>http://YOUR_SERVER_HOST:8002/v1</strong>
+          </div>
+        </div>
+        <p class="tagline">配額是每月制，但每位朋友可設不同重置日（1–28 日）與時間（HKT）；不是按 30 天滾動。達到 100% 後，代理會回 <code>429 insufficient_quota</code>，不會再轉發；80% / 100% 會發 Telegram 預警（管理員一定收到，朋友有填 Chat ID 亦會收到自己的副本）。配額在每個請求開始前檢查；如果一個長請求還在跑，下一個請求才會被擋。</p>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:12px">
+      <h3>「分模型計量」對朋友有甚麼影響？</h3>
+      <p class="plain-note" style="margin:0">所有模型都用同一條朋友 Key，但代理會逐次記下「哪個朋友、用了哪個模型、多少 prompt / completion token」。
+        月配額仍然是最高上限；如果管理員另外設定某個模型的上限，兩個上限都會檢查，先到先停。
+        好處是：以後換新模型、同時開放幾個模型，都不用改計費程式，也不會把不同模型的用量混在一起。
+        控制台左上角的模型選單可以切換「全部模型」或單一模型；朋友的表格、圖表和最近請求會跟着切換。</p>
+      <p class="hint" style="margin-top:8px">例子：朋友 A 這個月總共用 120 萬 token，其中 Qwen 80 萬、另一個模型 40 萬。
+        你可以規定「總量 150 萬，但另一個模型最多 20 萬」；當那個模型先到 20 萬，就只有它會被暫停，Qwen 仍可繼續用。</p>
+    </div>
+    <div class="panel" style="margin-top:12px">
+      <div class="localnote">
+        <span><strong>為什麼放 控制台主機：</strong>它 24 小時開機；<code>GPU 主機</code> 是 GPU 伺服器，重啟不影響監控歷史。</span>
+        <span><strong>朋友看不到控制台：</strong>只有管理員能登入；朋友只用 API 鑰匙。</span>
+        <span><strong>與報告分離：</strong>本頁分數是考試紀錄；日常用量看控制台，不寫回歷史分數。</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <details>
+      <summary>進階讀者：精確數字、統計範圍、原始 run ID</summary>
+      <div class="plain-note">
+        <p><strong>v4 run：</strong><code>v4_20261210b</code>；34/40（85.0%），加權 85.0%，Wilson 95% 70.9–92.9；16K 重測後 37/40（加權 92.5%）；TTFT p50 0.167 秒 / p95 0.677 秒；延遲 p50 20.8 秒 / p95 130.7 秒 / 最大 133.5 秒；decode 71.6 token/秒；完成 token 中位數 1,400、平均 2,593、p95 8,192；reasoning 佔總輸出 94.6%；6 題 finish_reason=length。</p>
+        <p><strong>除錯專項 run：</strong><code>multi_20261208_084841</code>；36/40（90.0%），加權 89.76%，Wilson 95% 76.9–96.0；TTFT p50 221.4 ms / p95 5,157.5 ms；延遲 p50 13.83 秒 / p95 112.68 秒 / 最大 116.26 秒；decode 39.36 token/秒；完成 token 中位數 535、平均 935.8、p95 4,096；reasoning 佔總輸出 87.4%。3 題 finish_reason=length，1 題 Agent 工具選擇錯誤。</p>
+        <p><strong>進階題 run：</strong><code>multi_20261209_084537</code>；52/53（98.11%），加權 98.14%，Wilson 95% 90.1–99.7；TTFT p50 151.9 ms / p95 5,513.5 ms；延遲 p50 4.53 秒 / p95 34.80 秒 / 最大 125.49 秒；decode 80.0 token/秒；完成 token 中位數 339、平均 595.7、p95 1,592.4；reasoning 佔總輸出 86.2%。唯一失敗 <code>hc_05</code> 是 finish_reason=length。</p>
+        <p><strong>速度數據：</strong><code>speed_20261209</code>；7 場景 × 6 長度 × 3 次 = 126 請求；TTFT 平均 181.9 ms、p50 156.8、p95 262.0；輸出平均 46.34 token/秒、p50 39.64、p95 72.96；TPOT 平均 23.35 ms、p50 25.23、p95 30.22；MTP 接受率平均 60.74%、p50 60.87。方法：chat + thinking、temperature 0、ignore_eos=true、MTP counters 由 <code>/metrics</code> 差值。</p>
+        <p><strong>部署：</strong>vLLM 0.32.0、BF16、max-model-len 262144、max-num-seqs 1、tensor parallel 1、MTP 3 tokens、thinking on（伺服器預設）；服務埠 <code>8000</code>（範例值）。</p>
+        <p><strong>原始檔：</strong>v4 在 <code>eval/runs/&lt;v4-run&gt;/</code>；除錯專項、進階題與速度數據分別在對應的 <code>runs/</code> 與 <code>speed_runs/</code>。此範例只保留聚合數字，不包含逐題原始回答。</p>
+      </div>
+    </details>
+  </section>
+
+  <footer class="footer">
+    <span>Qwen3.8-27B · 速度 × 智力 · v4 run v4_20261210b · debug run multi_20261208_084841 · v3 run multi_20261209_084537 · 2026-12-11 更新</span>
+    <span>原始數據：<code>eval/runs/</code> · 所有回覆由本地 GPU 主機 vLLM 產生。100% 只代表這次的題目，不是模型總體智力。</span>
+  </footer>
+</main>
+</body>
+</html>

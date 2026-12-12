@@ -1,0 +1,885 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TOKEN CONSOLE</title>
+<style>
+  :root{
+    --bg:#070b10; --bg2:#0b121b; --panel:#0f1722; --panel2:#121c29;
+    --line:#203044; --line2:#2a3d55; --text:#dbe6f3; --muted:#8294aa;
+    --accent:#38bdf8; --accent2:#2dd4bf; --ok:#22c55e; --warn:#f59e0b;
+    --danger:#ef4444; --violet:#a78bfa; --mono:"Cascadia Code","SFMono-Regular",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:"Segoe UI","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;}
+  body{min-height:100vh;background:
+    radial-gradient(1100px 500px at 80% -120px, rgba(56,189,248,.10), transparent 60%),
+    radial-gradient(900px 500px at 0% 0%, rgba(45,212,191,.07), transparent 55%),
+    var(--bg);}
+  a{color:var(--accent);text-decoration:none}
+  .mono{font-family:var(--mono)}
+  .muted{color:var(--muted)}
+  .small{font-size:11px}
+  .hidden{display:none!important}
+  header{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:14px;
+    padding:14px 22px;border-bottom:1px solid var(--line);
+    background:rgba(8,13,20,.82);backdrop-filter:blur(14px)}
+  .logo{display:flex;align-items:center;gap:10px;min-width:0}
+  .logo-mark{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+    background:linear-gradient(145deg,#0ea5e9,#0f766e);color:#04131a;font-weight:900;font-size:15px;
+    box-shadow:0 0 24px rgba(56,189,248,.25)}
+  .logo h1{font-size:15px;margin:0;letter-spacing:.14em;font-weight:700}
+  .logo .sub{font-size:10px;color:var(--muted);letter-spacing:.18em;margin-top:2px}
+  .chips{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto}
+  .chip{font-size:11px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;
+    color:var(--muted);background:rgba(18,28,41,.6);white-space:nowrap}
+  .chip b{color:var(--text);font-weight:600}
+  .modesel{font-size:11px;padding:5px 9px;border:1px solid var(--line2);border-radius:8px;
+    color:var(--text);background:var(--panel2);font-family:inherit;max-width:230px}
+  .modesel:focus{outline:none;border-color:var(--accent)}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);
+    box-shadow:0 0 8px var(--ok);margin-right:6px;vertical-align:1px}
+  .dot.off{background:var(--danger);box-shadow:0 0 8px var(--danger)}
+  .dot.warn{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+  main{max-width:1480px;margin:0 auto;padding:20px 22px 48px}
+  .grid{display:grid;gap:12px}
+  .kpis{grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:14px}
+  .kpi{position:relative;overflow:hidden;background:linear-gradient(160deg,var(--panel2),var(--panel));
+    border:1px solid var(--line);border-radius:14px;padding:14px 15px 13px}
+  .kpi:after{content:"";position:absolute;inset:0 auto 0 0;width:2px;background:var(--accent);opacity:.55}
+  .kpi .label{font-size:11px;color:var(--muted);letter-spacing:.06em}
+  .kpi .value{font-size:24px;font-weight:700;margin-top:7px;font-family:var(--mono);letter-spacing:-.02em}
+  .kpi .value small{font-size:12px;color:var(--muted);font-family:inherit;font-weight:400}
+  .kpi .foot{font-size:10.5px;color:var(--muted);margin-top:5px}
+  .two{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+  .panel{background:linear-gradient(170deg,rgba(18,28,41,.92),rgba(15,23,34,.96));
+    border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .panel-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .panel-head h2{font-size:13px;margin:0;letter-spacing:.08em;font-weight:700}
+  .panel-head .hint{font-size:10.5px;color:var(--muted);margin-left:auto}
+  .panel-body{padding:14px 16px}
+  .tablewrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{font-size:10.5px;color:var(--muted);text-align:left;font-weight:600;letter-spacing:.05em;
+    padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:10px;border-bottom:1px solid rgba(32,48,68,.55);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tbody tr:hover{background:rgba(56,189,248,.035)}
+  .fname{font-weight:600;font-size:12.5px}
+  .bar{height:5px;border-radius:99px;background:#1b2a3d;overflow:hidden;min-width:90px}
+  .bar>span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent2),var(--accent))}
+  .bar.warn>span{background:linear-gradient(90deg,#fbbf24,#f59e0b)}
+  .bar.danger>span{background:linear-gradient(90deg,#f87171,#ef4444)}
+  .badge{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;padding:3px 8px;border-radius:999px;
+    border:1px solid transparent;white-space:nowrap}
+  .badge.ok{color:#7ef0a8;background:rgba(34,197,94,.10);border-color:rgba(34,197,94,.25)}
+  .badge.near{color:#fcd34d;background:rgba(245,158,11,.10);border-color:rgba(245,158,11,.25)}
+  .badge.exhausted{color:#fca5a5;background:rgba(239,68,68,.10);border-color:rgba(239,68,68,.25)}
+  .badge.disabled{color:#94a3b8;background:rgba(148,163,184,.08);border-color:rgba(148,163,184,.2)}
+  .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);background:#142132;
+    color:var(--text);padding:7px 11px;border-radius:9px;font-size:11.5px;cursor:pointer;
+    font-family:inherit;transition:.15s;white-space:nowrap}
+  .btn:hover{border-color:#3b5878;background:#18283c}
+  .btn.primary{background:linear-gradient(135deg,#0ea5e9,#0d9488);border-color:transparent;color:#031018;font-weight:700}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.danger{color:#fca5a5;border-color:rgba(239,68,68,.35)}
+  .btn.sm{padding:4px 8px;font-size:10.5px;border-radius:7px}
+  .btn.ghost{background:transparent}
+  .iconbtn{border:none;background:transparent;color:var(--muted);cursor:pointer;font-size:11px;padding:3px 5px;border-radius:6px}
+  .iconbtn:hover{color:var(--text);background:#1a2a3e}
+  .actions{display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap}
+  .empty{padding:26px 10px;text-align:center;color:var(--muted);font-size:12px}
+  .livegrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stat{background:#0c1520;border:1px solid var(--line);border-radius:11px;padding:10px 11px}
+  .stat .k{font-size:10px;color:var(--muted);letter-spacing:.05em}
+  .stat .v{font-size:17px;font-family:var(--mono);margin-top:4px;font-weight:600}
+  .stat .v small{font-size:10px;color:var(--muted);font-weight:400}
+  .serverline{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:11px;color:var(--muted);
+    padding-bottom:10px;margin-bottom:10px;border-bottom:1px dashed var(--line)}
+  .timeline{display:flex;gap:0;margin-bottom:8px}
+  .timeline .seg{flex:1;height:28px;border-radius:8px;background:#0c1520;border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;gap:5px;font-size:10.5px;color:var(--muted)}
+  .timeline .seg b{color:var(--text);font-family:var(--mono)}
+  .timeline .sep{width:8px}
+  .chartbox{position:relative;height:250px}
+  .chartbox svg{width:100%;height:100%;display:block}
+  .legend{display:flex;gap:14px;font-size:10.5px;color:var(--muted);align-items:center;flex-wrap:wrap}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+  .range{display:flex;gap:4px;margin-left:auto}
+  .range button{border:1px solid var(--line);background:transparent;color:var(--muted);font-size:10.5px;
+    padding:4px 8px;border-radius:7px;cursor:pointer;font-family:inherit}
+  .range button.on{background:#173049;color:var(--text);border-color:#2f5275}
+  .recent td{font-size:11px}
+  .statuscode{font-family:var(--mono);font-size:10.5px}
+  .statuscode.ok{color:#6ee7a0}.statuscode.bad{color:#fca5a5}
+  .alertrow{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid rgba(32,48,68,.5);font-size:11.5px}
+  .alertrow:last-child{border-bottom:none}
+  .alertrow .t{color:var(--muted);font-size:10px;white-space:nowrap;font-family:var(--mono)}
+  .settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .field{margin-bottom:11px}
+  .field label{display:block;font-size:10.5px;color:var(--muted);margin-bottom:5px;letter-spacing:.04em}
+  .field input[type=text],.field input[type=password],.field input[type=number]{
+    width:100%;background:#0a121c;border:1px solid var(--line);border-radius:8px;color:var(--text);
+    padding:8px 10px;font-size:12px;font-family:inherit;outline:none}
+  .field input:focus{border-color:#2f6f9f;box-shadow:0 0 0 3px rgba(56,189,248,.08)}
+  .field .tip{font-size:10px;color:#6b7f96;margin-top:4px}
+  .check{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--text);margin:7px 0}
+  .check input{accent-color:#0ea5e9;width:14px;height:14px}
+  .setting-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+  .help{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .codebox{background:#08101a;border:1px solid var(--line);border-radius:9px;padding:10px 12px;
+    font-family:var(--mono);font-size:11px;color:#9fd8f5;overflow-x:auto;white-space:nowrap}
+  .steps{margin:0;padding-left:18px;font-size:11.5px;color:var(--muted);line-height:1.9}
+  .steps b{color:var(--text)}
+  footer{max-width:1480px;margin:0 auto;padding:0 22px 30px;color:#5d6f84;font-size:10.5px;
+    display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  .overlay{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;
+    background:rgba(4,8,13,.86);backdrop-filter:blur(8px);padding:20px}
+  .login-card{width:100%;max-width:390px;background:linear-gradient(165deg,#111c2a,#0c141e);
+    border:1px solid var(--line2);border-radius:18px;padding:26px;box-shadow:0 30px 90px rgba(0,0,0,.55)}
+  .login-card h2{margin:0 0 6px;font-size:18px;letter-spacing:.05em}
+  .login-card p{margin:0 0 18px;color:var(--muted);font-size:11.5px;line-height:1.7}
+  .login-card input{width:100%;background:#08111a;border:1px solid var(--line);border-radius:9px;
+    color:var(--text);padding:11px 12px;font-size:13px;font-family:var(--mono);outline:none;margin-bottom:12px}
+  .login-card input:focus{border-color:#2f6f9f}
+  .login-card .btn{width:100%;justify-content:center;padding:10px}
+  .loginerr{color:#fca5a5;font-size:11px;min-height:16px;margin-bottom:8px}
+  .modal{position:fixed;inset:0;z-index:110;display:flex;align-items:center;justify-content:center;
+    background:rgba(3,7,12,.75);backdrop-filter:blur(5px);padding:20px}
+  .modal-card{width:100%;max-width:460px;background:linear-gradient(165deg,#121d2b,#0c141e);
+    border:1px solid var(--line2);border-radius:16px;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+  .modal-card h3{margin:0 0 14px;font-size:15px}
+  .modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+  .keybox{width:100%;min-height:74px;background:#08111a;border:1px solid var(--line);border-radius:9px;
+    color:#9fd8f5;padding:10px;font-family:var(--mono);font-size:11px;resize:vertical}
+  .toast{position:fixed;right:20px;bottom:20px;z-index:200;display:flex;flex-direction:column;gap:8px}
+  .toastmsg{background:#122132;border:1px solid var(--line2);border-left:3px solid var(--accent);
+    border-radius:10px;padding:10px 14px;font-size:11.5px;color:var(--text);box-shadow:0 12px 40px rgba(0,0,0,.4);
+    animation:slidein .2s ease;max-width:340px}
+  .toastmsg.err{border-left-color:var(--danger)}
+  @keyframes slidein{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
+  @media(max-width:1150px){.kpis{grid-template-columns:repeat(3,1fr)}.two{grid-template-columns:1fr}}
+  @media(max-width:760px){
+    header{padding:12px 14px;flex-wrap:wrap}.chips{margin-left:0}
+    main{padding:14px}.kpis{grid-template-columns:repeat(2,1fr)}.settings-grid,.help{grid-template-columns:1fr}
+    .livegrid{grid-template-columns:1fr 1fr}.chartbox{height:210px}.logo h1{font-size:13px}
+  }
+</style>
+</head>
+<body>
+
+<div id="login" class="overlay">
+  <form class="login-card" id="loginForm">
+    <div class="logo" style="margin-bottom:16px">
+      <div class="logo-mark">Q</div>
+      <div><h1>TOKEN CONSOLE</h1><div class="sub">多模型 · 24×7</div></div>
+    </div>
+    <h2>管理員登入</h2>
+    <p>輸入 <span class="mono">admin_token.txt</span> 內的密碼。此頁只供擁有者查看朋友配額與真實後端用量。</p>
+    <input id="loginToken" type="password" placeholder="Admin token" autocomplete="current-password">
+    <div class="loginerr" id="loginErr"></div>
+    <button class="btn primary" type="submit">進入控制台</button>
+  </form>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <div class="logo">
+      <div class="logo-mark">T</div>
+      <div>
+        <h1>TOKEN CONSOLE</h1>
+        <div class="sub" id="headerSub">多模型 · 用量與配額</div>
+      </div>
+    </div>
+    <div class="chips">
+      <select class="modesel" id="modelSelect" title="選擇要查看的模型">
+        <option value="all">全部模型</option>
+      </select>
+      <span class="chip" id="chipStatus"><span class="dot" id="liveDot"></span><span id="liveText">連線中</span></span>
+      <span class="chip" id="chipModel">—</span>
+      <span class="chip" id="chipPeriod">—</span>
+      <span class="chip" id="chipUpdated">—</span>
+      <button class="btn sm ghost" id="logoutBtn" title="登出">登出</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="grid kpis" id="kpis"></section>
+
+    <section class="two">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>朋友配額</h2>
+          <span class="hint" id="friendsHint">—</span>
+          <button class="btn sm primary" id="addFriendBtn">＋ 新增朋友</button>
+        </div>
+        <div class="tablewrap">
+          <table>
+            <thead><tr>
+              <th>朋友 / Key</th><th id="thQuota">月配額</th><th id="thUsed">已用</th><th>狀態</th><th style="text-align:right">操作</th>
+            </tr></thead>
+            <tbody id="friendsBody"></tbody>
+          </table>
+        </div>
+        <div id="friendsEmpty" class="empty hidden">尚未新增朋友。新增後，朋友用專屬 Key 經此站代理，才會計入個人配額。</div>
+        <div class="hint" style="margin-top:10px">全機 token 包含直連後端的流量；個人配額只計經此站代理、帶 <span class="mono">sk-...</span> Key 的請求。用上方模型選單可切換單一模型視角。</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>即時後端</h2><span class="hint" id="scrapeHint">—</span></div>
+        <div class="panel-body">
+          <div class="serverline" id="serverline">—</div>
+          <div class="livegrid" id="liveStats"></div>
+          <div class="timeline" style="margin-top:12px">
+            <div class="seg">Running <b id="tlRunning">—</b></div><div class="sep"></div>
+            <div class="seg">Waiting <b id="tlWaiting">—</b></div><div class="sep"></div>
+            <div class="seg">KV <b id="tlKv">—</b></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" style="margin-bottom:14px">
+      <div class="panel-head">
+        <h2>模型後端</h2>
+        <span class="hint" id="modelsHint">—</span>
+        <button class="btn sm primary" id="addModelBtn">＋ 新增模型</button>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>名稱</th><th>公開 ID</th><th>後端 / 實際模型</th><th>健康</th><th>狀態</th><th style="text-align:right">操作</th></tr></thead>
+          <tbody id="modelsBody"></tbody>
+        </table>
+      </div>
+      <div class="hint" style="margin-top:10px">朋友在 client 的 Model 欄填「公開 ID」。同一個後端只能啟用一次，避免重複採樣；每個模型可各自設定朋友配額。</div>
+    </section>
+
+    <section class="panel" style="margin-bottom:14px">
+      <div class="panel-head">
+        <h2>Token 使用趨勢</h2>
+        <div class="legend"><span><i style="background:#38bdf8"></i>Prompt</span><span><i style="background:#2dd4bf"></i>Completion</span></div>
+        <div class="range" id="rangeBtns">
+          <button data-h="6">6h</button><button data-h="24" class="on">24h</button><button data-h="72">72h</button><button data-h="168">7d</button>
+        </div>
+      </div>
+      <div class="panel-body"><div class="chartbox" id="chart"></div></div>
+    </section>
+
+    <section class="two">
+      <div class="panel">
+        <div class="panel-head"><h2>最近請求</h2><span class="hint">經代理的個人請求</span></div>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>時間</th><th>朋友</th><th>模型</th><th>Token (P/C)</th><th>延遲</th><th>TTFT</th><th>狀態</th></tr></thead>
+            <tbody id="recentBody"></tbody>
+          </table>
+        </div>
+        <div id="recentEmpty" class="empty hidden">還沒有經代理的請求。</div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>配額通知</h2><span class="hint">Telegram → 你 + 已設定 Chat ID 的朋友</span></div>
+        <div class="panel-body" id="alertList"></div>
+      </div>
+    </section>
+
+    <section class="panel" style="margin-bottom:14px">
+      <div class="panel-head"><h2>設定</h2><span class="hint">只儲存在代理主機的 SQLite</span></div>
+      <div class="panel-body">
+        <div class="settings-grid">
+          <div>
+            <div class="field"><label>接近上限警示門檻（%）</label><input id="warnPct" type="number" min="1" max="100" step="1"></div>
+            <div class="check"><input id="enforceQuota" type="checkbox"><label for="enforceQuota">配額用完時拒絕新請求（429）</label></div>
+            <div class="field"><label>擁有者名稱</label><input id="ownerName" type="text" maxlength="64"></div>
+            <div class="field"><label>新朋友預設重置日 <span class="muted">（1–28）</span></label><input id="defResetDay" type="number" min="1" max="28" step="1"><div class="tip">每月幾號歸零；建議用朋友加入日。只支援 1–28，避免 2 月沒有 29–31 日的問題。</div></div>
+            <div class="field"><label>新朋友預設重置時間（HKT）</label><input id="defResetHour" type="number" min="0" max="23" step="1"><div class="tip">建議 00:00；朋友不在線時切換，不會打斷正在跑的請求。</div></div>
+            <div class="field"><label>Telegram Bot Token <span class="muted">（留空保留現有）</span></label><input id="tgToken" type="password" autocomplete="new-password" placeholder="123456:ABC..."></div>
+            <div class="field"><label>Telegram Chat ID <span class="muted">（你自己的）</span></label><input id="tgChat" type="text" placeholder="例如 123456789"><div class="tip">管理員一定收到警報；如果朋友想直接收到，請在該朋友的「編輯」填他的 Chat ID。朋友要先對同一個 Bot 按過 Start，Bot 才發得出去。</div></div>
+            <div class="check"><input id="tgEnabled" type="checkbox"><label for="tgEnabled">啟用 Telegram 警報</label></div>
+            <div class="field"><label>後端 API Key（全域，選填） <span class="muted">（留空保留）</span></label><input id="backendKey" type="password" autocomplete="new-password" placeholder="如果後端有設 --api-key"><div class="tip"><b>留空＝保留現有</b>；如果從未設定，就代表不送 Authorization。這格是後端啟動時設定的 Key（例如 vLLM 的 <code>--api-key</code>），不是朋友的 <code>sk-tc-</code> Key。後端有設 Key 但這裡留空／填錯，上游會回 401。要真正清除已存的值，勾下面的框再儲存。</div></div>
+            <div class="check"><input id="clearBackend" type="checkbox"><label for="clearBackend">清除已儲存的 Backend Key（勾選後儲存才會清除）</label></div>
+            <div class="setting-actions">
+              <button class="btn primary" id="saveSettings">儲存設定</button>
+              <button class="btn" id="testTg">測試 Telegram</button>
+            </div>
+          </div>
+          <div>
+            <div class="field"><label>朋友連線方式</label>
+              <div class="codebox" id="baseUrlBox">http://YOUR_HOST:8002/v1</div>
+              <div class="tip">朋友把 Base URL 改成上面這個，API Key 用你發給他的專屬 Key。</div>
+            </div>
+            <div class="setting-actions" style="margin-bottom:14px">
+              <button class="btn" id="copyBase">複製 Base URL</button>
+              <button class="btn" id="exportCsv">下載本期 CSV</button>
+            </div>
+            <div class="field"><label>重要：為何要經代理？</label>
+              <div class="small muted" style="line-height:1.8">
+                後端（vLLM 等）通常只有一組共用 API，沒有「每位朋友」的 token 計數。代理會用朋友的專屬 Key 記下每次
+                prompt + completion tokens，寫入代理主機的 SQLite，並在 80% / 100% 時 Telegram 通知你。
+                朋友若仍直連後端，只會出現在總量，無法計入個人配額。
+              </div>
+            </div>
+            <div class="field"><label>目前主要後端（僅供你測試）</label>
+              <div class="codebox" id="directBackendBox">http://127.0.0.1:8000/v1</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>部署與遷移</h2><span class="hint">多模型 · Docker · Tailscale</span></div>
+      <div class="panel-body">
+        <div class="help">
+          <div>
+            <div class="small muted" style="margin-bottom:8px">朋友端（Chatbox / LibreChat / 自寫程式）</div>
+            <ol class="steps">
+              <li>Base URL 改為 <b class="mono" id="deployBase">http://YOUR_HOST:8002/v1</b></li>
+              <li>API Key 填入你發給他的 <b class="mono">sk-...</b></li>
+              <li>Model 選 <b class="mono" id="deployModelHint">—</b>（見「模型後端」清單）</li>
+              <li>其餘參數不變；串流、工具呼叫、圖片都照常轉發</li>
+            </ol>
+          </div>
+          <div>
+            <div class="small muted" style="margin-bottom:8px">擁有者</div>
+            <ol class="steps">
+              <li>在「朋友配額」新增朋友，設定月配額（tokens）</li>
+              <li>把 Key 和第 1 步的 Base URL 發給朋友</li>
+              <li>Telegram Bot Token / Chat ID 填入後按測試</li>
+              <li>此頁由 systemd 常駐，主機重啟後自動恢復</li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>TOKEN CONSOLE · 真實數據來自後端 <span class="mono">/metrics</span></span>
+    <span id="footerBuild">SQLite · 10s sampling · HKT</span>
+  </footer>
+</div>
+
+<div id="modalRoot"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const state = { token: localStorage.getItem('token_console_admin') || '', data: null, hours: 24, model: localStorage.getItem('token_console_model') || 'all', settingsInit: false };
+const BASE_TS = Date.now();
+
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmt(n){
+  if (n === null || n === undefined) return '—';
+  n = Number(n);
+  if (!isFinite(n)) return '—';
+  if (Math.abs(n) >= 1e9) return (n/1e9).toFixed(2).replace(/\.?0+$/,'') + 'B';
+  if (Math.abs(n) >= 1e6) return (n/1e6).toFixed(2).replace(/\.?0+$/,'') + 'M';
+  if (Math.abs(n) >= 1e3) return (n/1e3).toFixed(1).replace(/\.0$/,'') + 'K';
+  return String(Math.round(n));
+}
+function fmtNum(n){ return (n===null||n===undefined||!isFinite(Number(n))) ? '—' : Number(n).toLocaleString('en-US'); }
+function pctVal(v){ if(v===null||v===undefined) return '—'; v=Number(v); if(v<=1) v*=100; return v.toFixed(1)+'%'; }
+function dur(sec){
+  if(sec===null||sec===undefined||!isFinite(Number(sec))) return '—';
+  sec=Math.max(0,Math.floor(Number(sec)));
+  const d=Math.floor(sec/86400), h=Math.floor(sec%86400/3600), m=Math.floor(sec%3600/60);
+  if(d) return d+'d '+h+'h'; if(h) return h+'h '+m+'m'; return m+'m';
+}
+function ago(ts){
+  if(!ts) return '—';
+  const s=Math.max(0,Math.floor(Date.now()/1000-ts));
+  if(s<60) return s+' 秒前'; if(s<3600) return Math.floor(s/60)+' 分前';
+  if(s<86400) return Math.floor(s/3600)+' 小時前'; return Math.floor(s/86400)+' 天前';
+}
+function localTime(ts){
+  if(!ts) return '—';
+  const d=new Date(ts*1000);
+  return d.toLocaleString('zh-HK',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+}
+function toast(msg, isErr){
+  const el=document.createElement('div'); el.className='toastmsg'+(isErr?' err':''); el.textContent=msg;
+  $('toast').appendChild(el); setTimeout(()=>{el.style.opacity='0'; el.style.transition='.3s'; setTimeout(()=>el.remove(),350)}, 3200);
+}
+async function api(path, opts={}){
+  opts.headers = Object.assign({}, opts.headers||{}, {'X-Admin-Token': state.token});
+  if (opts.body && typeof opts.body !== 'string') { opts.body = JSON.stringify(opts.body); opts.headers['Content-Type']='application/json'; }
+  const r = await fetch(path, opts);
+  if (r.status === 401) { showLogin('登入已失效，請重新輸入。'); throw new Error('unauthorized'); }
+  let data = {};
+  try { data = await r.json(); } catch(e) {}
+  if (!r.ok) throw new Error(data.error || ('HTTP '+r.status));
+  return data;
+}
+
+// ---------- login ----------
+function showLogin(msg){
+  $('app').classList.add('hidden'); $('login').classList.remove('hidden');
+  $('loginErr').textContent = msg || '';
+}
+function hideLogin(){ $('login').classList.add('hidden'); $('app').classList.remove('hidden'); }
+$('loginForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const token = $('loginToken').value.trim();
+  if(!token){ $('loginErr').textContent='請輸入 Admin token'; return; }
+  try{
+    const r = await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token})});
+    const d = await r.json();
+    if(!r.ok || !d.ok) throw new Error(d.error || '登入失敗');
+    state.token = token; localStorage.setItem('token_console_admin', token);
+    $('loginToken').value=''; hideLogin(); await load(); toast('已登入');
+  }catch(err){ $('loginErr').textContent = err.message; }
+});
+$('logoutBtn').addEventListener('click', ()=>{
+  localStorage.removeItem('token_console_admin'); state.token=''; state.data=null; state.settingsInit=false;
+  showLogin('');
+});
+$('modelSelect').addEventListener('change', (e)=>{
+  state.model = e.target.value || 'all';
+  localStorage.setItem('token_console_model', state.model);
+  state.settingsInit = false;
+  load();
+});
+
+// ---------- load / render ----------
+async function load(){
+  if(!state.token){ showLogin(''); return; }
+  try{
+    const d = await api('/api/overview?hours='+state.hours+'&model='+encodeURIComponent(state.model||'all'));
+    state.data = d; hideLogin(); render(d);
+  }catch(err){
+    if(err.message!=='unauthorized') toast('讀取失敗：'+err.message, true);
+  }
+}
+function render(d){
+  renderHeader(d); renderKpis(d); renderFriends(d); renderLive(d); renderChart(d.series||[], state.hours);
+  renderRecent(d); renderAlerts(d); renderModels(d); fillSettings(d.settings||{});
+  $('chipPeriod').textContent = '本期 · ' + (d.period_label || d.period || '—');
+  if(d.period_reset_ts) $('chipPeriod').title = '下期重置：' + new Date(d.period_reset_ts*1000).toLocaleString('zh-HK',{hour12:false});
+  $('chipUpdated').textContent = '更新 ' + new Date().toLocaleTimeString('zh-HK',{hour12:false});
+  const h = d.health || {};
+  const up = h.target_up;
+  $('liveDot').className = 'dot' + (up ? '' : ' off');
+  $('liveText').textContent = up ? 'LIVE' : 'OFFLINE';
+  $('scrapeHint').textContent = up ? ('最後取樣 '+(h.last_scrape_age_s??'—')+'s 前') : ('無法連線 · '+(h.error||''));
+}
+function populateModels(d){
+  const sel=$('modelSelect'); if(!sel) return;
+  const models=(d.models||[]).filter(m=>m.enabled);
+  const cur=d.selected_model||'all';
+  sel.innerHTML='<option value="all">全部模型</option>'+models.map(m=>
+    `<option value="${esc(m.key)}">${esc(m.label||m.key)}</option>`).join('');
+  sel.value=models.some(m=>m.key===cur)?cur:'all';
+}
+function renderHeader(d){
+  const s = (d.server && d.server.static) || {};
+  const a = (d.server && d.server.api) || {};
+  const probes = (d.server && d.server.models) || [];
+  const label = d.model_label || a.label || a.model || '全部模型';
+  $('chipModel').textContent = label + (probes.length>1 ? ' · '+probes.length+' 後端' : '');
+  $('headerSub').textContent = (label==='全部模型' && probes.length>1)
+    ? ('全部模型 · '+probes.length+' 個後端')
+    : (label + (a.model ? ' · '+a.model : '') + (a.version ? ' · 後端 '+a.version : ''));
+  populateModels(d);
+  const baseBox=$('baseUrlBox'); if(baseBox) baseBox.textContent = location.origin + '/v1';
+  const deployBase=$('deployBase'); if(deployBase) deployBase.textContent = location.origin + '/v1';
+  if(probes[0] && $('directBackendBox')) $('directBackendBox').textContent = probes[0].base_url + '/v1';
+  const first=(d.models||[]).find(m=>m.enabled);
+  if($('deployModelHint')) $('deployModelHint').textContent = first?first.key:'—';
+}
+function renderKpis(d){
+  const today = d.today || {}, rng = d.range || {}, g = d.gauges || {}, r = d.rates || {};
+  const friends = d.friends || [];
+  const single = d.selected_model && d.selected_model !== 'all';
+  const scopeName = single ? '此模型' : '全機';
+  const quotaSum = friends.reduce((a,f)=>a+(Number(f.quota)||0),0);
+  const usedSum = friends.reduce((a,f)=>a+(Number(f.used_tokens)||0),0);
+  const quotaText = quotaSum ? (fmt(usedSum)+' <small>/ '+fmt(quotaSum)+'</small>') : fmt(usedSum);
+  const quotaFoot = quotaSum ? (Math.round(100*usedSum/quotaSum)+'% 已用 · '+friends.length+' 位朋友') : (friends.length? friends.length+' 位朋友 · 未設配額':'尚未新增朋友');
+  const items = [
+    ['本期用量（'+(single?'此模型':'全部模型')+'）', quotaText, quotaFoot],
+    ['24 小時 Token（'+scopeName+'）', fmt(rng.total), 'Prompt '+fmt(rng.prompt)+' · Completion '+fmt(rng.generation)],
+    ['今日 Token（'+scopeName+'）', fmt(today.total), 'HKT 00:00 起 · '+fmt(today.requests)+' 次請求'],
+    ['生成速度', fmt(r.generation_per_s)+' <small>tok/s</small>', '最近 5 分鐘平均'],
+    ['TTFT p50', rng.ttft_p50_ms!=null ? fmtNum(rng.ttft_p50_ms)+' <small>ms</small>' : '—', '24h histogram'],
+    ['KV Cache', pctVal(g.kv_cache), 'Running '+fmtNum(g.running)+' · Waiting '+fmtNum(g.waiting)],
+  ];
+  $('kpis').innerHTML = items.map(([l,v,f])=>`<div class="kpi"><div class="label">${l}</div><div class="value">${v}</div><div class="foot">${f}</div></div>`).join('');
+}
+function statusBadge(s){
+  const map = {ok:['ok','正常'],near:['near','接近上限'],exhausted:['exhausted','已用完'],disabled:['disabled','已停用']};
+  const [c,t] = map[s] || map.ok;
+  return `<span class="badge ${c}"><span class="dot" style="width:5px;height:5px;margin:0;box-shadow:none;background:currentColor"></span>${t}</span>`;
+}
+function renderFriends(d){
+  const friends = d.friends || [];
+  const body = $('friendsBody');
+  const single = d.selected_model && d.selected_model !== 'all';
+  $('thQuota').textContent = single ? '此模型配額' : '月配額';
+  $('thUsed').textContent = single ? '此模型已用' : '已用';
+  $('friendsEmpty').classList.toggle('hidden', friends.length>0);
+  $('friendsHint').textContent = friends.length ? (friends.length+' 位 · 點擊操作管理') : '尚未新增';
+  body.innerHTML = friends.map(f=>{
+    const p = Math.min(100, Number(f.pct)||0);
+    const barCls = f.status==='exhausted' ? 'danger' : (f.status==='near'?'warn':'');
+    const quotaCell = single && !f.model_quota
+      ? (f.overall_quota?fmt(f.overall_quota)+'<div class="small muted">沿用總額</div>':'<span class="muted">無限</span>')
+      : (f.quota?fmt(f.quota):'<span class="muted">無限</span>');
+    const usedCell = f.quota
+      ? `${fmt(f.used_tokens)} <span class="small muted">/ ${fmt(f.quota)}</span>`
+      : fmt(f.used_tokens);
+    const foot = f.quota ? (p.toFixed(1)+'% · 剩 '+fmt(f.remaining)) : '未設上限';
+    const resetTxt = `每月 ${f.reset_day||1} 日 ${String(f.reset_hour||0).padStart(2,'0')}:00 重置`;
+    const tgTxt = f.tg_chat_id
+      ? (f.tg_notify ? `TG 通知朋友：${esc(f.tg_chat_id)}` : `TG Chat ID 已填（警報未啟用）：${esc(f.tg_chat_id)}`)
+      : 'TG 通知朋友：未設定';
+    return `<tr>
+      <td><div class="fname">${esc(f.name)}</div><div class="small muted">${esc(f.note||'')}</div><div class="mono small muted">${esc(f.api_key_masked)}</div></td>
+      <td class="mono">${quotaCell}</td>
+      <td><div class="mono">${usedCell}</div><div class="bar ${barCls}" style="margin-top:5px"><span style="width:${p}%"></span></div><div class="small muted" style="margin-top:3px">${foot}</div><div class="small muted" style="margin-top:2px">${resetTxt}</div><div class="small muted" style="margin-top:2px">${tgTxt}</div></td>
+      <td>${statusBadge(f.status)}</td>
+      <td><div class="actions">
+        <button class="iconbtn" onclick="showKey(${f.id})" title="顯示 / 複製 Key">Key</button>
+        <button class="iconbtn" onclick="manageFriend(${f.id})" title="管理這個朋友">管理</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+window.manageFriend = (id)=>{
+  const f=(state.data.friends||[]).find(x=>x.id===id); if(!f) return;
+  modal(`<h3>${esc(f.name)}</h3>
+    <p class="small muted" style="margin:0 0 10px">Key：<span class="mono">${esc(f.api_key_masked)}</span> · 本期已用 ${fmt(f.used_tokens)} tokens</p>
+    <div style="display:grid;gap:8px">
+      <button class="btn" onclick="closeModal();editFriend(${id})">編輯名稱 / 總配額</button>
+      <button class="btn" onclick="closeModal();modelQuota(${id})">各模型配額</button>
+      <button class="btn" onclick="closeModal();friendAction(${id},'reset')">重設本期用量</button>
+      <button class="btn" onclick="closeModal();friendAction(${id},'rotate')">更換 API Key</button>
+      <button class="btn" style="color:#fca5a5" onclick="closeModal();friendAction(${id},'delete')">刪除朋友</button>
+    </div>
+    <div class="modal-actions"><button class="btn primary" onclick="closeModal()">關閉</button></div>`);
+};
+function renderLive(d){
+  const g=d.gauges||{}, r=d.rates||{}, rng=d.range||{}, h=d.health||{}, s=(d.server&&d.server.static)||{}, a=(d.server&&d.server.api)||{};
+  const label=d.model_label||a.label||'全部模型';
+  const ctx=a.max_model_len||s.max_model_len;
+  $('serverline').innerHTML = `<span class="dot ${h.target_up?'':'off'}"></span>
+    <b>${esc(label)}</b>
+    <span>· ${esc(a.model||s.model||'—')}</span>
+    ${ctx?`<span>· ${Math.round(ctx/1024)}K ctx</span>`:''}
+    ${s.quantization?`<span>· ${esc(s.quantization)}</span>`:''}
+    ${s.speculative?`<span>· ${esc(s.speculative)}</span>`:''}
+    <span>· Uptime ${dur(h.uptime_s)}</span>`;
+  const stats = [
+    ['生成速度', fmt(r.generation_per_s)+' <small>tok/s</small>'],
+    ['MTP 接受率', r.mtp_rate!=null?pctVal(r.mtp_rate/100):'—'],
+    ['TTFT p50', rng.ttft_p50_ms!=null?fmtNum(rng.ttft_p50_ms)+' <small>ms</small>':'—'],
+    ['E2E p50', rng.e2e_p50_s!=null?rng.e2e_p50_s+' <small>s</small>':'—'],
+    ['Prefix 命中', rng.prefix_hit_rate!=null?pctVal(rng.prefix_hit_rate/100):'—'],
+    ['成功率', rng.success_rate!=null?pctVal(rng.success_rate/100):'—'],
+  ];
+  $('liveStats').innerHTML = stats.map(([k,v])=>`<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+  $('tlRunning').textContent = fmtNum(g.running); $('tlWaiting').textContent = fmtNum(g.waiting); $('tlKv').textContent = pctVal(g.kv_cache);
+}
+function timeLabel(ts, hours){
+  const d=new Date(ts*1000);
+  if(hours<=24) return d.toLocaleTimeString('zh-HK',{hour:'2-digit',minute:'2-digit',hour12:false});
+  if(hours<=72) return d.toLocaleDateString('zh-HK',{month:'2-digit',day:'2-digit'})+' '+d.toLocaleTimeString('zh-HK',{hour:'2-digit',hour12:false});
+  return d.toLocaleDateString('zh-HK',{month:'2-digit',day:'2-digit'});
+}
+function renderChart(series, hours){
+  const box=$('chart');
+  if(!series.length){ box.innerHTML='<div class="empty">尚無足夠的取樣數據</div>'; return; }
+  const W=900,H=250,padL=46,padR=8,padT=10,padB=24;
+  const iw=W-padL-padR, ih=H-padT-padB;
+  const max=Math.max(1,...series.map(s=>s.prompt+s.generation));
+  const bw=iw/series.length;
+  let bars='', grid='';
+  for(let i=0;i<=4;i++){
+    const y=padT+ih-ih*i/4;
+    grid+=`<line x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}" stroke="#1b2a3d" stroke-width="1"/>`;
+    grid+=`<text x="${padL-6}" y="${y+3}" fill="#64748b" font-size="9" text-anchor="end" font-family="monospace">${fmt(max*i/4)}</text>`;
+  }
+  series.forEach((s,i)=>{
+    const total=s.prompt+s.generation;
+    const h=total/max*ih;
+    const x=padL+i*bw;
+    const w=Math.max(1.2,bw*0.62);
+    const hp=s.prompt/max*ih, hc=s.generation/max*ih;
+    bars+=`<rect x="${x+(bw-w)/2}" y="${padT+ih-hp-hc}" width="${w}" height="${hc}" fill="#2dd4bf" opacity=".85" rx="1"><title>${localTime(s.t)} · Completion ${fmtNum(s.generation)}</title></rect>`;
+    bars+=`<rect x="${x+(bw-w)/2}" y="${padT+ih-hp}" width="${w}" height="${hp}" fill="#38bdf8" opacity=".72" rx="1"><title>${localTime(s.t)} · Prompt ${fmtNum(s.prompt)}</title></rect>`;
+  });
+  const ticks=6, step=Math.max(1,Math.floor(series.length/ticks));
+  let labels='';
+  for(let i=0;i<series.length;i+=step){
+    const x=padL+i*bw+bw/2;
+    labels+=`<text x="${x}" y="${H-7}" fill="#64748b" font-size="9" text-anchor="middle" font-family="monospace">${timeLabel(series[i].t, hours)}</text>`;
+  }
+  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${grid}${bars}${labels}</svg>`;
+}
+function renderRecent(d){
+  const rows=d.recent||[];
+  $('recentEmpty').classList.toggle('hidden', rows.length>0);
+  $('recentBody').innerHTML=rows.map(r=>{
+    const ok=r.status===200;
+    return `<tr class="recent">
+      <td class="mono muted">${localTime(r.ts)}</td>
+      <td>${esc(r.friend_name||'—')}</td>
+      <td class="mono small">${esc(r.model||'—')}</td>
+      <td class="mono">${fmt(r.prompt_tokens)} / ${fmt(r.completion_tokens)}</td>
+      <td class="mono">${r.latency_ms!=null?(r.latency_ms/1000).toFixed(2)+'s':'—'}</td>
+      <td class="mono">${r.ttft_ms!=null?r.ttft_ms+'ms':'—'}</td>
+      <td><span class="statuscode ${ok?'ok':'bad'}">${r.status||'—'}</span>${r.stream?' <span class="small muted">stream</span>':''}</td>
+    </tr>`;
+  }).join('');
+}
+function renderAlerts(d){
+  const rows=d.alerts||[];
+  $('alertList').innerHTML = rows.length ? rows.map(a=>{
+    const color = a.kind==='exhausted' ? '#fca5a5' : '#fcd34d';
+    return `<div class="alertrow"><span class="t">${localTime(a.ts)}</span><span style="color:${color};font-weight:600">${a.kind==='exhausted'?'用完':'接近上限'}</span><span class="muted">${esc((a.message||'').split('\n')[1]||'')}</span></div>`;
+  }).join('') : '<div class="empty">尚無警報</div>';
+}
+function renderModels(d){
+  const rows=d.models||[];
+  const on=rows.filter(m=>m.enabled).length;
+  $('modelsHint').textContent = on+' / '+rows.length+' 啟用';
+  $('modelsBody').innerHTML = rows.length ? rows.map(m=>{
+    const h=m.health||{};
+    const health = m.enabled ? (h.up?'<span class="badge ok">在線</span>':'<span class="badge exhausted">離線</span>')
+                             : '<span class="badge disabled">停用</span>';
+    const age = h.last_scrape_age_s!=null ? h.last_scrape_age_s+'s 前' : '尚未取樣';
+    return `<tr>
+      <td><div class="fname">${esc(m.label||m.key)}</div><div class="small muted">${esc(m.note||'')}</div></td>
+      <td class="mono small">${esc(m.key)}</td>
+      <td class="mono small">${esc(m.base_url)}<div class="muted">${esc(m.served_model||m.key)}${m.context?' · '+Math.round(m.context/1024)+'K ctx':''}</div></td>
+      <td>${health}<div class="small muted">${age}</div></td>
+      <td>${m.enabled?'<span class="badge ok">啟用</span>':'<span class="badge disabled">停用</span>'}</td>
+      <td><div class="actions">
+        <button class="iconbtn" onclick="editModel(${m.id})">編輯</button>
+        <button class="iconbtn" style="color:#fca5a5" onclick="deleteModel(${m.id})">刪除</button>
+      </div></td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="6" class="empty">尚無模型</td></tr>';
+}
+window.editModel = (id)=>modelForm(id);
+function modelForm(id){
+  const m = id ? (state.data.models||[]).find(x=>x.id===id) : null;
+  const apiHint = m && m.api_key_set ? ('已設定 '+esc(m.api_key_masked||'')+'（留空保留）') : '如果後端有設 --api-key';
+  modal(`<h3>${m?'編輯模型':'新增模型'}</h3>
+    <div class="field"><label>公開 ID（朋友在 client 填的 model）</label>
+      <input id="mfKey" type="text" value="${m?esc(m.key):''}" ${m?'readonly':''} placeholder="例如 your-model 或 gpt-oss-20b"></div>
+    <div class="field"><label>顯示名稱</label><input id="mfLabel" type="text" value="${m?esc(m.label||''):''}" placeholder="例如 Your Model"></div>
+    <div class="field"><label>後端 Base URL</label><input id="mfBase" type="text" value="${m?esc(m.base_url||''):''}" placeholder="http://127.0.0.1:8000"><div class="tip">不用加 /v1；有加也會自動去掉。</div></div>
+    <div class="field"><label>後端 API Key（選填）</label><input id="mfApi" type="password" autocomplete="new-password" placeholder="${apiHint}"><div class="tip">留空＝沿用「設定」裡的全域 Backend Key；兩者都空就不送 Authorization。朋友看不到此 Key。</div></div>
+    ${m&&m.api_key_set?'<div class="check"><input id="mfClearApi" type="checkbox"><label for="mfClearApi">清除此模型的後端 Key</label></div>':''}
+    <div class="field"><label>實際模型 ID（選填）</label><input id="mfServed" type="text" value="${m?esc(m.served_model||''):''}" placeholder="留空沿用公開 ID"><div class="tip">後端 /v1/models 回傳的 id。</div></div>
+    <div class="field"><label>Context 長度（tokens，選填）</label><input id="mfCtx" type="number" min="0" step="1024" value="${m?Number(m.context||0):0}"></div>
+    <div class="field"><label>備註</label><input id="mfNote" type="text" value="${m?esc(m.note||''):''}" placeholder="例如 BF16 / 256K"></div>
+    <div class="check"><input id="mfEnabled" type="checkbox" ${(!m||m.enabled)?'checked':''}><label for="mfEnabled">啟用（會出現在朋友的模型清單）</label></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="saveModel(${m?m.id:0})">儲存</button></div>`);
+  setTimeout(()=>{const el=$('mfKey'); if(el&&!m) el.focus();},80);
+}
+window.saveModel = async (id)=>{
+  const key=$('mfKey').value.trim();
+  if(!key){ toast('請填公開 ID',true); return; }
+  const body={
+    key, label:$('mfLabel').value.trim()||key, base_url:$('mfBase').value.trim(),
+    api_key:$('mfApi').value.trim(), served_model:$('mfServed').value.trim(),
+    context:Number($('mfCtx').value)||0, note:$('mfNote').value.trim(),
+    enabled:$('mfEnabled').checked,
+  };
+  if(id && $('mfClearApi')) body.clear_api_key=$('mfClearApi').checked;
+  try{
+    await api(id?'/api/models/'+id:'/api/models',{method:'POST',body});
+    closeModal(); toast(id?'模型已更新':'模型已新增');
+    state.settingsInit=false; await load();
+  }catch(err){ toast(err.message,true); }
+};
+window.deleteModel = async (id)=>{
+  const m=(state.data.models||[]).find(x=>x.id===id); if(!m) return;
+  if(!confirm(`確定刪除模型「${m.label||m.key}」？歷史用量會保留，但朋友不能再選它。`)) return;
+  try{
+    await api('/api/models/'+id,{method:'POST',body:{action:'delete'}});
+    if(state.model===m.key){ state.model='all'; localStorage.setItem('token_console_model','all'); }
+    toast('模型已刪除'); await load();
+  }catch(err){ toast(err.message,true); }
+};
+window.modelQuota = (id)=>{
+  const f=(state.data.friends||[]).find(x=>x.id===id); if(!f) return;
+  const rows=(f.models||[]).map((m,i)=>`
+    <div class="field"><label>${esc(m.label||m.key)} <span class="muted mono">(${esc(m.key)})</span> · 已用 ${fmt(m.used_tokens)}</label>
+      <input id="mq_${i}" data-key="${esc(m.key)}" type="number" min="0" step="100000" value="${Number(m.quota||0)}">
+      <div class="tip">0 = 不另設上限，沿用朋友總配額。</div></div>`).join('');
+  modal(`<h3>${esc(f.name)} · 各模型配額</h3>
+    <p class="small muted" style="margin:0 0 10px">總配額是最高上限；這裡可再加單一模型上限。兩者都會檢查，先到先停。</p>
+    ${rows||'<div class="empty">尚無模型</div>'}
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="saveModelQuotas(${id})">儲存</button></div>`);
+};
+window.saveModelQuotas = async (id)=>{
+  const inputs=[...document.querySelectorAll('[id^="mq_"]')];
+  try{
+    for(const el of inputs){
+      await api('/api/friends/'+id+'/model_quota',{method:'POST',body:{model:el.dataset.key,quota:Number(el.value)||0}});
+    }
+    closeModal(); toast('模型配額已更新'); await load();
+  }catch(err){ toast(err.message,true); }
+};
+function fillSettings(s){
+  if(state.settingsInit) return;
+  state.settingsInit=true;
+  $('warnPct').value = s.warn_pct ?? 80;
+  $('enforceQuota').checked = !!s.enforce_quota;
+  $('ownerName').value = s.owner_name || 'Owner';
+  $('defResetDay').value = s.default_reset_day ?? 1;
+  $('defResetHour').value = s.default_reset_hour ?? 0;
+  $('tgToken').placeholder = s.telegram_bot_token_masked ? ('已設定 '+s.telegram_bot_token_masked+'（留空保留）') : '123456:ABC...';
+  $('tgChat').value = s.telegram_chat_id || '';
+  $('tgEnabled').checked = !!s.telegram_enabled;
+  $('backendKey').placeholder = s.backend_api_key_masked ? ('已設定 '+s.backend_api_key_masked+'（留空保留）') : '如果 vLLM 有設 --api-key';
+}
+
+// ---------- friend actions ----------
+function modal(html){
+  $('modalRoot').innerHTML = `<div class="modal" onclick="if(event.target===this)closeModal()"><div class="modal-card">${html}</div></div>`;
+}
+function hourOptions(sel){
+  sel=Number(sel)||0;
+  return Array.from({length:24},(_,h)=>`<option value="${h}"${h===sel?' selected':''}>${String(h).padStart(2,'0')}:00</option>`).join('');
+}
+function closeModal(){ $('modalRoot').innerHTML=''; }
+window.closeModal = closeModal;
+window.showKey = async (id)=>{
+  try{
+    const d=await api('/api/friends/'+id+'/key');
+    modal(`<h3>${esc(d.name)} 的 API Key</h3>
+      <p class="small muted" style="margin:0 0 8px">把這個 Key 和第 1 步的 Base URL 發給朋友。不要公開貼出。</p>
+      <textarea class="keybox" id="keyText" readonly>${esc(d.api_key)}</textarea>
+      <div class="modal-actions"><button class="btn" onclick="copyKey()">複製</button><button class="btn primary" onclick="closeModal()">關閉</button></div>`);
+    setTimeout(()=>{const t=$('keyText'); if(t){t.focus();t.select();}},80);
+  }catch(err){ toast(err.message,true); }
+};
+window.copyKey = async ()=>{
+  const t=$('keyText'); if(!t) return;
+  try{ await navigator.clipboard.writeText(t.value); toast('已複製 Key'); }
+  catch(e){ t.focus(); t.select(); document.execCommand('copy'); toast('已複製 Key'); }
+};
+window.editFriend = (id)=>{
+  const f=(state.data.friends||[]).find(x=>x.id===id); if(!f) return;
+  modal(`<h3>編輯朋友</h3>
+    <div class="field"><label>名稱</label><input id="efName" type="text" value="${esc(f.name)}"></div>
+    <div class="field"><label>月配額（tokens，0 = 無限）</label><input id="efQuota" type="number" min="0" step="1000" value="${f.quota}"></div>
+    <div class="field"><label>每月重置日 <span class="muted">（1–28）</span></label><input id="efResetDay" type="number" min="1" max="28" step="1" value="${f.reset_day||1}"><div class="tip">更改後會即時切換本期週期；如果新週期未開始，本期用量可能顯示 0。舊紀錄仍保留。</div></div>
+    <div class="field"><label>重置時間（HKT）</label><select id="efResetHour">${hourOptions(f.reset_hour||0)}</select></div>
+    <div class="field"><label>朋友的 Telegram Chat ID <span class="muted">（選填）</span></label><input id="efTg" type="text" value="${esc(f.tg_chat_id||'')}" placeholder="例如 123456789"><div class="tip">填了就會在 80% / 100% 時直接 Telegram 通知這位朋友；管理員仍會收到。朋友要先對同一個 Bot 按 Start。留空＝不通知朋友（儲存後會清除）。</div></div>
+    <div class="field"><label>備註</label><input id="efNote" type="text" value="${esc(f.note||'')}"></div>
+    <div class="check"><input id="efEnabled" type="checkbox" ${f.enabled?'checked':''}><label for="efEnabled">啟用</label></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="saveFriend(${id})">儲存</button></div>`);
+};
+window.saveFriend = async (id)=>{
+  try{
+    await api('/api/friends/'+id+'/update',{method:'POST',body:{
+      name:$('efName').value.trim(), quota:Number($('efQuota').value)||0,
+      note:$('efNote').value.trim(), enabled:$('efEnabled').checked,
+      reset_day:Number($('efResetDay').value)||1, reset_hour:Number($('efResetHour').value)||0,
+      tg_chat_id:$('efTg').value.trim()
+    }});
+    closeModal(); toast('已更新'); await load();
+  }catch(err){ toast(err.message,true); }
+};
+window.friendAction = async (id,action)=>{
+  const f=(state.data.friends||[]).find(x=>x.id===id);
+  const label=action==='reset'?'重設本期用量':action==='rotate'?'更換 API Key':'刪除朋友';
+  if(action==='delete'){
+    if(!confirm(`確定刪除「${f?f.name:''}」？歷史紀錄會保留，但 Key 立即失效。`)) return;
+  } else if(action==='rotate'){
+    if(!confirm('更換後舊 Key 立即失效，朋友需要更新設定。繼續？')) return;
+  } else if(action==='reset'){
+    if(!confirm('確定把本期用量歸零？（不影響歷史紀錄）')) return;
+  }
+  try{ await api('/api/friends/'+id+'/'+action,{method:'POST',body:{}}); toast(label+'完成'); await load(); }
+  catch(err){ toast(err.message,true); }
+};
+$('addModelBtn').addEventListener('click', ()=>modelForm(0));
+$('addFriendBtn').addEventListener('click', ()=>{
+  const s=state.data.settings||{};
+  const dd=Number(s.default_reset_day)||1, dh=Number(s.default_reset_hour)||0;
+  const today=Math.min(new Date().getDate(),28);
+  modal(`<h3>新增朋友</h3>
+    <div class="field"><label>名稱</label><input id="nfName" type="text" placeholder="例如：朋友 A"></div>
+    <div class="field"><label>月配額（tokens）</label><input id="nfQuota" type="number" min="0" step="100000" value="1000000"><div class="tip">Prompt + Completion 合計；0 = 無限。到達上限會回 429，下期自動重置。</div></div>
+    <div class="field"><label>每月重置日 <span class="muted">（1–28）</span></label>
+      <div style="display:flex;gap:8px"><input id="nfResetDay" type="number" min="1" max="28" step="1" value="${dd}"><button type="button" class="btn" onclick="document.getElementById('nfResetDay').value=${today}">用今天（${today} 日）</button></div>
+      <div class="tip">想跟朋友加入日就按「用今天」；只支援 1–28，避免短月問題。</div></div>
+    <div class="field"><label>重置時間（HKT）</label><select id="nfResetHour">${hourOptions(dh)}</select><div class="tip">建議 00:00。</div></div>
+    <div class="field"><label>朋友的 Telegram Chat ID <span class="muted">（選填）</span></label><input id="nfTg" type="text" placeholder="例如 123456789"><div class="tip">填了就會在 80% / 100% 時直接 Telegram 通知這位朋友；管理員仍會收到。朋友要先對同一個 Bot 按 Start，否則 Bot 發不出去。</div></div>
+    <div class="field"><label>備註（選填）</label><input id="nfNote" type="text" placeholder="例如：Tailscale 朋友"></div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">取消</button><button class="btn primary" onclick="createFriend()">建立並產生 Key</button></div>`);
+  setTimeout(()=>$('nfName').focus(),80);
+});
+window.createFriend = async ()=>{
+  const name=$('nfName').value.trim();
+  if(!name){ toast('請輸入名稱',true); return; }
+  try{
+    const d=await api('/api/friends',{method:'POST',body:{name,quota:Number($('nfQuota').value)||0,note:$('nfNote').value.trim(),reset_day:Number($('nfResetDay').value)||1,reset_hour:Number($('nfResetHour').value)||0,tg_chat_id:$('nfTg').value.trim()}});
+    closeModal(); toast('已建立 '+d.name); await load(); showKeyByName(d.name, d.api_key);
+  }catch(err){ toast(err.message,true); }
+};
+function showKeyByName(name,key){
+  modal(`<h3>${esc(name)} 的 API Key</h3>
+    <p class="small muted" style="margin:0 0 8px">立即把 Key 發給朋友；之後可在列表按「Key」再次查看。</p>
+    <textarea class="keybox" id="keyText" readonly>${esc(key)}</textarea>
+    <div class="modal-actions"><button class="btn" onclick="copyKey()">複製</button><button class="btn primary" onclick="closeModal()">關閉</button></div>`);
+  setTimeout(()=>{const t=$('keyText'); if(t){t.focus();t.select();}},80);
+}
+
+// ---------- settings ----------
+$('saveSettings').addEventListener('click', async ()=>{
+  const body={
+    warn_pct:Number($('warnPct').value)||80,
+    enforce_quota:$('enforceQuota').checked,
+    owner_name:$('ownerName').value.trim()||'Owner',
+    default_reset_day:Number($('defResetDay').value)||1,
+    default_reset_hour:Number($('defResetHour').value)||0,
+    telegram_enabled:$('tgEnabled').checked,
+    telegram_chat_id:$('tgChat').value.trim(),
+    telegram_bot_token:$('tgToken').value.trim(),
+    backend_api_key:$('backendKey').value.trim(),
+    clear_backend_api_key:$('clearBackend').checked,
+  };
+  try{
+    const d=await api('/api/settings',{method:'POST',body});
+    $('tgToken').value=''; $('backendKey').value=''; $('clearBackend').checked=false;
+    state.settingsInit=false; toast('設定已儲存'); await load();
+  }catch(err){ toast(err.message,true); }
+});
+$('testTg').addEventListener('click', async ()=>{
+  try{ const d=await api('/api/telegram/test',{method:'POST',body:{}}); toast(d.ok?'Telegram 測試已發送':'發送失敗：'+(d.error||''), !d.ok); }
+  catch(err){ toast(err.message,true); }
+});
+$('copyBase').addEventListener('click', async ()=>{
+  const text=$('baseUrlBox').textContent.trim();
+  try{ await navigator.clipboard.writeText(text); toast('已複製：'+text); }
+  catch(e){ prompt('複製這個 Base URL：', text); }
+});
+$('exportCsv').addEventListener('click', async ()=>{
+  try{
+    const r=await fetch('/api/export.csv',{headers:{'X-Admin-Token':state.token}});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const blob=await r.blob(); const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob); a.download='token-usage-'+(state.data?state.data.period:'')+'.csv';
+    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(a.href);
+  }catch(err){ toast('下載失敗：'+err.message,true); }
+});
+$('rangeBtns').addEventListener('click', (e)=>{
+  const b=e.target.closest('button'); if(!b) return;
+  state.hours=Number(b.dataset.h); [...$('rangeBtns').children].forEach(x=>x.classList.toggle('on',x===b));
+  load();
+});
+
+// ---------- boot ----------
+if(state.token){ hideLogin(); load(); } else { showLogin(''); }
+setInterval(()=>{ if(state.token && !document.hidden) load(); }, 5000);
+</script>
+</body>
+</html>

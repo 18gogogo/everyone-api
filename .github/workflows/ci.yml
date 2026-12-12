@@ -1,0 +1,42 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Compile Python sources
+        run: python -m compileall -q token-console eval report
+
+      - name: Validate example JSON
+        run: |
+          python - <<'PY'
+          import glob
+          import json
+
+          for path in glob.glob("**/*.json", recursive=True):
+              with open(path, encoding="utf-8") as f:
+                  json.load(f)
+              print("ok", path)
+          PY
+
+      - name: Check that runtime data is not tracked
+        run: |
+          if git ls-files | grep -E '(^|/)(token_dash\.db|admin_token\.txt|launch_config\.json|models\.json)$'; then
+            echo "Runtime data must not be committed."
+            exit 1
+          fi

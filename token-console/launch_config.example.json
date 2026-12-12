@@ -1,0 +1,7 @@
+{
+  "model": "your-model",
+  "label": "Your Model",
+  "served_on": "127.0.0.1:8000",
+  "max_model_len": 32768,
+  "note": "served_on 是 console 連得到的後端 host:port，不要加 /v1；請改成實際值。"
+}
