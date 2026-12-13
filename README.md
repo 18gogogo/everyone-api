@@ -78,7 +78,7 @@ flowchart LR
 ### 1. 取得程式碼
 
 ```bash
-git clone https://github.com/YOUR_GITHUB_USER/everyone-api.git
+git clone https://github.com/18gogogo/everyone-api.git
 cd everyone-api
 
 python3 -m venv .venv

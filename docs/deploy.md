@@ -31,7 +31,7 @@ sudo chown -R everyoneapi:everyoneapi /opt/everyone-api
 ### 2.2 複製程式碼與建立虛擬環境
 
 ```bash
-sudo -u everyoneapi git clone https://github.com/YOUR_GITHUB_USER/everyone-api.git /opt/everyone-api
+sudo -u everyoneapi git clone https://github.com/18gogogo/everyone-api.git /opt/everyone-api
 cd /opt/everyone-api
 
 sudo -u everyoneapi python3 -m venv .venv
