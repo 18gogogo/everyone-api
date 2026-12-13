@@ -1,7 +1,15 @@
+<p align="center">
+  <a href="https://buymeacoffee.com/tenantreview">
+    <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="60">
+  </a>
+</p>
+
 # everyone-api（人人都是api商）
 
 把一台本機 GPU 上的 OpenAI 相容模型，變成朋友可以使用的 API 服務：逐朋友 Key、逐朋友月配額、逐朋友重置日、用量看板、Telegram 警報，以及一套可重複的模型速度與智力評測工具。
 
+> 展示頁：<https://18gogogo.github.io/everyone-api/>
+>
 > 本專案只提供程式碼、範本與去識別化文件。請勿把 `.env`、SQLite 資料庫、`admin_token.txt`、Telegram Token、朋友 Key、後端 API Key 或真實 IP 提交到 Git。
 
 ---
@@ -179,9 +187,11 @@ curl http://YOUR_SERVER_HOST:8002/v1/chat/completions \
 ```text
 everyone-api/
 ├── README.md
+├── index.html
 ├── LICENSE
 ├── .env.example
 ├── .gitignore
+├── .nojekyll
 ├── requirements.txt
 ├── deploy/
 │   ├── Dockerfile

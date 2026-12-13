@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>everyone-api（人人都是api商）· 本機模型的 API 分享層</title>
+<meta name="description" content="把一台本機 GPU 上的 OpenAI 相容模型，變成朋友可以使用的 API：逐朋友 Key、月配額、重置日、用量看板、Telegram 警報，附本地模型速度與智力評測工具。">
+<meta name="theme-color" content="#070b10">
+<meta property="og:type" content="website">
+<meta property="og:title" content="everyone-api（人人都是api商）">
+<meta property="og:description" content="逐朋友 Key、月配額、用量看板、Telegram 警報，附本地模型速度 × 智力評測工具。">
+<meta property="og:url" content="https://18gogogo.github.io/everyone-api/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070b10'/%3E%3Ctext x='32' y='43' font-family='Arial,sans-serif' font-size='27' font-weight='700' fill='%233ddc97' text-anchor='middle'%3Eea%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    color-scheme: dark;
+    --bg:#070b10;
+    --bg-soft:#0a1017;
+    --panel:#0d141c;
+    --panel-2:#101a24;
+    --line:#1c2a37;
+    --line-soft:#16222d;
+    --text:#e8eef4;
+    --muted:#93a3b3;
+    --muted-2:#6f8092;
+    --accent:#3ddc97;
+    --accent-soft:rgba(61,220,151,.12);
+    --accent-2:#5cc8ff;
+    --warn:#ffcf5c;
+    --radius:16px;
+    --max:1120px;
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei","Helvetica Neue",Arial,sans-serif;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:
+      radial-gradient(900px 520px at 50% -180px, rgba(61,220,151,.13), transparent 65%),
+      radial-gradient(700px 420px at 88% 8%, rgba(92,200,255,.07), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:var(--font);
+    line-height:1.7;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--accent-2);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .skip{position:absolute;left:-9999px;top:0;background:var(--accent);color:#04120b;padding:10px 16px;border-radius:0 0 10px 0;font-weight:700;z-index:100}
+  .skip:focus{left:0}
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+  .mono{font-family:var(--mono)}
+  .muted{color:var(--muted)}
+
+  /* nav */
+  .nav{
+    position:sticky;top:0;z-index:50;
+    background:rgba(7,11,16,.78);
+    backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line-soft);
+  }
+  .nav-inner{display:flex;align-items:center;justify-content:space-between;gap:18px;height:66px}
+  .brand{display:flex;align-items:center;gap:10px;color:var(--text);font-weight:750;letter-spacing:-.02em;font-size:15.5px}
+  .brand:hover{text-decoration:none}
+  .brand-mark{
+    width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
+    background:linear-gradient(145deg,#123b2c,#0b1f18);
+    border:1px solid rgba(61,220,151,.35);
+    color:var(--accent);font-family:var(--mono);font-size:13px;font-weight:800;
+    box-shadow:0 0 22px rgba(61,220,151,.12);
+  }
+  .nav-links{display:flex;align-items:center;gap:24px;font-size:13.5px}
+  .nav-links a{color:var(--muted)}
+  .nav-links a:hover{color:var(--text);text-decoration:none}
+  .nav-cta{
+    border:1px solid var(--line);border-radius:9px;padding:7px 13px;color:var(--text)!important;
+    background:var(--panel);display:inline-flex;align-items:center;gap:6px;
+  }
+  .nav-cta:hover{border-color:#2d4354;text-decoration:none}
+
+  /* hero */
+  .hero{padding:92px 0 56px;text-align:center}
+  .badge{
+    display:inline-flex;align-items:center;gap:8px;
+    border:1px solid rgba(61,220,151,.28);background:rgba(61,220,151,.07);
+    color:#a7f3cf;border-radius:999px;padding:6px 14px;
+    font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+  }
+  .badge .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+  h1{
+    margin:26px auto 0;max-width:900px;
+    font-size:clamp(46px,8.2vw,84px);line-height:1.06;letter-spacing:-.055em;font-weight:800;
+  }
+  h1 .grad{
+    background:linear-gradient(100deg,var(--accent) 10%,#8ff0c4 45%,var(--accent-2) 95%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .lead{margin:24px auto 0;max-width:720px;font-size:clamp(17px,2.3vw,21px);color:#c9d5df;font-weight:500}
+  .sub{margin:12px auto 0;max-width:680px;color:var(--muted);font-size:15px}
+  .cta{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:34px}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    border-radius:10px;padding:12px 20px;font-size:14px;font-weight:650;
+    border:1px solid var(--line);background:var(--panel);color:var(--text);
+    transition:transform .15s ease,border-color .15s ease,background .15s ease;
+  }
+  .btn:hover{text-decoration:none;transform:translateY(-1px);border-color:#2c4355;background:var(--panel-2)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#04150d;box-shadow:0 8px 30px rgba(61,220,151,.18)}
+  .btn.primary:hover{background:#5ae8ab;border-color:#5ae8ab}
+  .btn.ghost{background:transparent}
+  .hero-note{margin-top:16px;font-family:var(--mono);font-size:11.5px;color:var(--muted-2)}
+
+  /* stats */
+  .stats{
+    display:grid;grid-template-columns:repeat(4,1fr);
+    border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);
+    margin-top:62px;
+  }
+  .stat{padding:24px 18px;border-right:1px solid var(--line-soft)}
+  .stat:last-child{border-right:0}
+  .stat b{display:block;font-size:clamp(22px,3vw,30px);letter-spacing:-.03em;font-weight:750}
+  .stat span{display:block;margin-top:2px;font-size:12px;color:var(--muted)}
+  .stat em{font-style:normal;color:var(--accent);font-size:.62em;margin-left:2px}
+
+  /* sections */
+  section{padding:86px 0;scroll-margin-top:84px}
+  .sec-head{max-width:690px;margin-bottom:36px}
+  .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin:0 0 12px}
+  h2{margin:0;font-size:clamp(27px,4.4vw,40px);line-height:1.18;letter-spacing:-.035em;font-weight:780}
+  .sec-head p{margin:14px 0 0;color:var(--muted);font-size:15px}
+
+  /* features */
+  .features{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .card{
+    position:relative;background:linear-gradient(180deg,var(--panel),#0b1219);
+    border:1px solid var(--line);border-radius:var(--radius);padding:24px 22px;
+    transition:border-color .18s ease,transform .18s ease;
+  }
+  .card:hover{border-color:rgba(61,220,151,.35);transform:translateY(-2px)}
+  .card .ico{
+    width:38px;height:38px;border-radius:10px;display:grid;place-items:center;
+    background:var(--accent-soft);color:var(--accent);border:1px solid rgba(61,220,151,.18);
+    margin-bottom:16px;
+  }
+  .card .ico svg{width:19px;height:19px}
+  .card h3{margin:0 0 7px;font-size:15.5px;letter-spacing:-.01em}
+  .card p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.65}
+  .tag{
+    display:inline-block;margin-top:14px;padding:3px 8px;border-radius:6px;
+    background:#0a1118;border:1px solid var(--line);color:var(--muted);
+    font-family:var(--mono);font-size:10.5px;
+  }
+
+  /* architecture */
+  .arch{
+    background:linear-gradient(180deg,var(--panel),#0a1118);
+    border:1px solid var(--line);border-radius:20px;padding:28px;
+  }
+  .flow{display:grid;grid-template-columns:1fr auto 1.15fr auto 1fr;align-items:stretch;gap:12px}
+  .node{
+    border:1px solid var(--line);border-radius:12px;background:#0a1219;padding:16px;
+    min-height:112px;display:flex;flex-direction:column;justify-content:center;
+  }
+  .node.primary{border-color:rgba(61,220,151,.4);background:linear-gradient(160deg,rgba(61,220,151,.09),#0a1219);box-shadow:inset 0 0 30px rgba(61,220,151,.04)}
+  .node .k{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted-2);margin-bottom:6px}
+  .node strong{font-size:14px;font-weight:700}
+  .node code{font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:4px}
+  .arrow{display:grid;place-items:center;color:var(--muted-2);font-size:18px}
+  .arch-side{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+  .chip{
+    border:1px dashed var(--line);border-radius:10px;padding:10px 12px;
+    font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:8px;
+  }
+  .chip i{width:6px;height:6px;border-radius:50%;background:var(--accent-2);flex:none}
+  .arch-note{margin:18px 0 0;font-size:12.5px;color:var(--muted-2)}
+
+  /* quick start */
+  .start{display:grid;grid-template-columns:.9fr 1.1fr;gap:28px;align-items:start}
+  .steps{counter-reset:s;margin:0;padding:0;list-style:none}
+  .steps li{position:relative;padding:0 0 22px 42px;counter-increment:s}
+  .steps li::before{
+    content:counter(s);position:absolute;left:0;top:1px;width:26px;height:26px;border-radius:8px;
+    display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);
+    font-family:var(--mono);font-size:11px;color:var(--accent);
+  }
+  .steps li::after{content:"";position:absolute;left:13px;top:34px;bottom:4px;width:1px;background:var(--line-soft)}
+  .steps li:last-child{padding-bottom:0}
+  .steps li:last-child::after{display:none}
+  .steps b{display:block;font-size:14px;margin-bottom:3px}
+  .steps span{display:block;color:var(--muted);font-size:12.5px;line-height:1.6}
+  .term{
+    background:#060a0f;border:1px solid var(--line);border-radius:14px;overflow:hidden;
+    box-shadow:0 24px 60px rgba(0,0,0,.35);
+  }
+  .term-bar{display:flex;align-items:center;gap:7px;padding:11px 14px;border-bottom:1px solid var(--line-soft);background:#080e14}
+  .term-bar .d{width:9px;height:9px;border-radius:50%;background:#243340}
+  .term-bar .d:nth-child(1){background:#3b2a2a}
+  .term-bar .d:nth-child(2){background:#3b3524}
+  .term-bar .d:nth-child(3){background:#233b2d}
+  .term-bar span{margin-left:8px;font-family:var(--mono);font-size:10.5px;color:var(--muted-2)}
+  .term-bar button{
+    margin-left:auto;background:transparent;border:1px solid var(--line);color:var(--muted);
+    border-radius:6px;padding:3px 9px;font-size:10.5px;font-family:var(--font);cursor:pointer;
+  }
+  .term-bar button:hover{color:var(--text);border-color:#2d4354}
+  pre{margin:0;padding:18px 18px 20px;overflow:auto;font-family:var(--mono);font-size:12px;line-height:1.85;color:#c8d5e1}
+  pre .c{color:#5f7385}
+  pre .g{color:var(--accent)}
+  .start-note{margin-top:14px;font-size:12px;color:var(--muted-2)}
+  .start-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+
+  /* evaluation */
+  .eval{display:grid;grid-template-columns:.95fr 1.05fr;gap:36px;align-items:center}
+  .scores{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .score{
+    background:linear-gradient(180deg,var(--panel),#0a1118);border:1px solid var(--line);
+    border-radius:14px;padding:20px;
+  }
+  .score.big{grid-column:1/-1;display:flex;align-items:flex-end;justify-content:space-between;gap:14px;border-color:rgba(61,220,151,.3)}
+  .score .n{font-size:clamp(30px,4.4vw,44px);font-weight:800;letter-spacing:-.045em;line-height:1}
+  .score.big .n{font-size:clamp(44px,6.4vw,62px);color:var(--accent)}
+  .score .n small{font-size:.34em;font-weight:650;color:var(--muted);letter-spacing:0;margin-left:6px}
+  .score .l{margin-top:8px;font-size:12px;color:var(--muted)}
+  .score .l b{display:block;color:var(--text);font-size:12.5px;margin-bottom:1px}
+  .eval p{color:var(--muted);font-size:14px;margin:0 0 16px}
+  .fine{font-size:12px!important;color:var(--muted-2)!important;border-left:2px solid var(--line);padding-left:12px}
+  .eval-links{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;margin-top:22px}
+
+  /* security */
+  .security{
+    display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:start;
+    border:1px solid var(--line);border-radius:18px;padding:28px;
+    background:linear-gradient(120deg,rgba(92,200,255,.05),rgba(61,220,151,.04)),var(--panel);
+  }
+  .security .lock{
+    width:46px;height:46px;border-radius:12px;display:grid;place-items:center;
+    background:rgba(92,200,255,.08);border:1px solid rgba(92,200,255,.2);color:var(--accent-2);
+  }
+  .security h2{font-size:clamp(22px,3vw,28px)}
+  .security p{margin:8px 0 14px;color:var(--muted);font-size:13.5px}
+  .security ul{margin:0;padding-left:18px;color:var(--muted);font-size:13.5px}
+  .security li{margin:5px 0}
+  .security code{font-family:var(--mono);font-size:12px;color:#c8d5e1;background:#0a1118;border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+
+  /* footer */
+  footer{border-top:1px solid var(--line-soft);padding:46px 0 60px;text-align:center}
+  .bmc{display:inline-block;margin-bottom:26px;transition:transform .15s ease,opacity .15s ease}
+  .bmc:hover{transform:translateY(-2px);opacity:.94}
+  .bmc img{height:54px;width:auto;display:block}
+  .foot-links{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 24px;font-size:13px;margin-bottom:18px}
+  .foot-links a{color:var(--muted)}
+  .foot-links a:hover{color:var(--text)}
+  .foot-meta{font-size:11.5px;color:var(--muted-2);line-height:1.8}
+  .foot-meta .mono{font-size:10.5px}
+
+  @media (max-width:900px){
+    .features{grid-template-columns:1fr 1fr}
+    .start,.eval{grid-template-columns:1fr}
+    .flow{grid-template-columns:1fr;gap:8px}
+    .arrow{transform:rotate(90deg);padding:2px 0}
+    .arch-side{grid-template-columns:1fr}
+    .security{grid-template-columns:1fr}
+  }
+  @media (max-width:640px){
+    .wrap{padding:0 18px}
+    .nav-links a:not(.nav-cta){display:none}
+    .hero{padding:64px 0 38px}
+    section{padding:62px 0}
+    .stats{grid-template-columns:1fr 1fr;margin-top:44px}
+    .stat{border-bottom:1px solid var(--line-soft)}
+    .stat:nth-child(2){border-right:0}
+    .stat:nth-child(3),.stat:nth-child(4){border-bottom:0}
+    .features{grid-template-columns:1fr}
+    .arch{padding:18px}
+    .node{min-height:92px}
+    .scores{grid-template-columns:1fr}
+    .score.big{grid-column:auto;display:block}
+    .sec-head{margin-bottom:26px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{transition:none!important;animation:none!important}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="./" aria-label="everyone-api 首頁">
+      <span class="brand-mark" aria-hidden="true">ea</span>
+      <span>everyone-api</span>
+    </a>
+    <nav class="nav-links" aria-label="主要導覽">
+      <a href="#features">功能</a>
+      <a href="#architecture">架構</a>
+      <a href="#start">快速開始</a>
+      <a href="#eval">評測</a>
+      <a class="nav-cta" href="https://github.com/18gogogo/everyone-api">GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap">
+    <section class="hero" style="padding-bottom:0">
+      <span class="badge"><span class="dot"></span> Open source · Self-hosted · MIT</span>
+      <h1>人人都是<span class="grad">api商</span></h1>
+      <p class="lead">把一台本機 GPU 上的模型，變成朋友真正用得上的 API。</p>
+      <p class="sub">逐朋友 Key、月配額、重置日、用量看板、Telegram 警報。附一套可重複的「速度 × 智力」評測工具，讓換模型有本地數據可比較，而不是只看網上分數。</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/18gogogo/everyone-api/blob/main/docs/deploy.md">開始部署 <span aria-hidden="true">→</span></a>
+        <a class="btn" href="report/example-qwen38.html">看範例報告</a>
+        <a class="btn ghost" href="https://github.com/18gogogo/everyone-api">瀏覽原始碼</a>
+      </div>
+      <p class="hero-note">Python 3.10+ · 單一 SQLite · 不需要 Redis / Postgres</p>
+
+      <div class="stats" role="list" aria-label="專案重點數據">
+        <div class="stat" role="listitem"><b>34<em>/40</em></b><span>v4 進階除錯 · 85.0%</span></div>
+        <div class="stat" role="listitem"><b>37<em>/40</em></b><span>16K 重測 · 92.5%</span></div>
+        <div class="stat" role="listitem"><b>181.93<em>ms</em></b><span>TTFT 平均</span></div>
+        <div class="stat" role="listitem"><b>46.34<em>tok/s</em></b><span>輸出速度</span></div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="sec-head">
+        <p class="eyebrow">What it does</p>
+        <h2>一層代理，補上「誰用了多少」</h2>
+        <p>多數本機模型服務只有一組共用 Key。everyone-api 在模型前面加一層輕量代理，讓每位朋友有自己的 Key、自己的額度，管理員有真實的用量數據。</p>
+      </div>
+      <div class="features">
+        <article class="card">
+          <div class="ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="M21 2l-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></svg>
+          </div>
+          <h3>逐朋友 API Key</h3>
+          <p>每人一把 <code>sk-tc-…</code>，可停用、更換、刪除。朋友只連代理，不會繞過配額直連 GPU。</p>
+          <span class="tag">sk-tc-…</span>
+        </article>
+        <article class="card">
+          <div class="ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          </div>
+          <h3>月配額與重置日</h3>
+          <p>以 prompt + completion tokens 計算；每位朋友可設 1–28 日、0–23 時重置，預設 1 日 00:00 HKT。</p>
+          <span class="tag">1–28 日 · 0–23 時</span>
+        </article>
+        <article class="card">
+          <div class="ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 15v3M12 10v8M17 6v12"/></svg>
+          </div>
+          <h3>深色用量看板</h3>
+          <p>全機 metrics、逐朋友配額、最近請求與 CSV 匯出；保留 120 天，超額回 <code>429 insufficient_quota</code>。</p>
+          <span class="tag">120 天 · CSV</span>
+        </article>
+        <article class="card">
+          <div class="ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+          </div>
+          <h3>Telegram 警報</h3>
+          <p>80% / 100% 自動通知管理員；朋友填自己的 Chat ID 可收到副本，需先對 Bot 按 Start。</p>
+          <span class="tag">80% / 100%</span>
+        </article>
+        <article class="card">
+          <div class="ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.9 4.9l2.9 2.9M16.2 16.2l2.9 2.9M2 12h4M18 12h4M4.9 19.1l2.9-2.9M16.2 7.8l2.9-2.9"/><circle cx="12" cy="12" r="4"/></svg>
+          </div>
+          <h3>多後端與 Key fallback</h3>
+          <p>模型專屬 Key 優先，否則用全域 Backend Key。可接 vLLM、Ollama、LM Studio 或雲端 API。</p>
+          <span class="tag">vLLM / Ollama</span>
+        </article>
+        <article class="card">
+          <div class="ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5.2 9A2.4 2.4 0 0 0 6.9 21h10.2a2.4 2.4 0 0 0 2.1-3L14 9V3"/><path d="M7.5 15h9"/></svg>
+          </div>
+          <h3>本地模型評測</h3>
+          <p>debug-v1、v3、v4 題庫、速度測試與深色 HTML 報告。未測的格子寫 TBD，不用 0 假裝滿分。</p>
+          <span class="tag">v4 · 40 題</span>
+        </article>
+      </div>
+    </section>
+
+    <section id="architecture">
+      <div class="sec-head">
+        <p class="eyebrow">Architecture</p>
+        <h2>朋友只連代理，後端不公開</h2>
+        <p>一個 Python 服務同時做代理與看板，只用標準庫加 requests。SQLite 存配額與用量，不需要額外的資料庫伺服器。</p>
+      </div>
+      <div class="arch">
+        <div class="flow">
+          <div class="node">
+            <span class="k">朋友</span>
+            <strong>OpenAI Client</strong>
+            <code>Authorization: Bearer sk-tc-…</code>
+          </div>
+          <div class="arrow" aria-hidden="true">→</div>
+          <div class="node primary">
+            <span class="k">代理 + 看板</span>
+            <strong>TOKEN CONSOLE</strong>
+            <code>:8002 · 配額 / 用量 / Telegram</code>
+          </div>
+          <div class="arrow" aria-hidden="true">→</div>
+          <div class="node">
+            <span class="k">後端</span>
+            <strong>vLLM / OpenAI 相容</strong>
+            <code>只讓代理主機連線</code>
+          </div>
+        </div>
+        <div class="arch-side">
+          <div class="chip"><i aria-hidden="true"></i> SQLite：朋友、Key、配額、請求紀錄</div>
+          <div class="chip"><i aria-hidden="true"></i> 每 10 秒讀後端 <code>/metrics</code></div>
+          <div class="chip"><i aria-hidden="true"></i> Telegram：管理員 + 逐朋友 Chat ID</div>
+        </div>
+        <p class="arch-note">後端沒有 Prometheus <code>/metrics</code> 也可以運作；只是看板的全機曲線會是空的，逐朋友配額不受影響。</p>
+      </div>
+    </section>
+
+    <section id="start">
+      <div class="sec-head">
+        <p class="eyebrow">Quick start</p>
+        <h2>五分鐘跑起來</h2>
+        <p>先確認後端已經啟動，再把代理指向它。生產環境請用 systemd 或 Docker，完整步驟見部署文件。</p>
+      </div>
+      <div class="start">
+        <div>
+          <ol class="steps">
+            <li><b>取得程式碼與依賴</b><span>Python 3.10 以上；建議在獨立的虛擬環境安裝。</span></li>
+            <li><b>設定後端網址</b><span><code>TOKEN_CONSOLE_BACKEND</code> 指向 vLLM 或其他 OpenAI 相容端點，不要加 <code>/v1</code>。</span></li>
+            <li><b>啟動代理與看板</b><span>首次啟動會建立 SQLite 與 <code>admin_token.txt</code>，預設監聽 <code>8002</code>。</span></li>
+            <li><b>登入看板新增模型與朋友</b><span>把產生的 <code>sk-tc-…</code> 交給朋友，並設定月配額與重置日。</span></li>
+          </ol>
+          <div class="start-links">
+            <a class="btn" href="https://github.com/18gogogo/everyone-api/blob/main/docs/deploy.md">完整部署文件</a>
+            <a class="btn ghost" href="https://github.com/18gogogo/everyone-api/blob/main/.env.example">環境變數範例</a>
+          </div>
+          <p class="start-note">生產環境建議把資料放在 <code>/var/lib/everyone-api</code>，由 systemd 的 <code>StateDirectory</code> 管理權限。</p>
+        </div>
+        <div>
+          <div class="term">
+            <div class="term-bar">
+              <span class="d"></span><span class="d"></span><span class="d"></span>
+              <span>bash · everyone-api</span>
+              <button type="button" data-copy="quickstart">複製</button>
+            </div>
+<pre id="quickstart"><span class="c"># 1. 取得程式碼</span>
+git clone https://github.com/18gogogo/everyone-api.git
+cd everyone-api
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -r requirements.txt
+
+<span class="c"># 2. 指向你的後端</span>
+export TOKEN_CONSOLE_BACKEND="http://127.0.0.1:8000"
+export TOKEN_CONSOLE_DATA_DIR="$PWD/token-console"
+
+<span class="c"># 3. 啟動</span>
+python3 token-console/token_dash.py
+
+<span class="c"># 4. 取出管理員 Token</span>
+cat token-console/admin_token.txt</pre>
+          </div>
+          <p class="start-note">看板：<code>http://YOUR_HOST:8002/</code>。朋友只會拿到代理的位址，不會拿到後端。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="eval">
+      <div class="eval">
+        <div>
+          <p class="eyebrow">Real local data</p>
+          <h2>不是網上分數，是同一台機器跑出來的</h2>
+          <p style="margin-top:14px">用 40 題進階除錯（v4）做主要判讀：真實 bug、逆向工程、系統併發、C 記憶體錯誤、大型碼庫定位。另外用 7 種工作場景量速度、用 5 題長文件測找資料。</p>
+          <p class="fine">原始 run 為 32/40；人工複核發現 checker 漏判兩題，以同一份 raw 重套後為 34/40。6 題在 8192 預算下被截斷，只對 <code>finish_reason=length</code> 以 16K 重測，得到 37/40。兩個數字都保留，過程寫在報告裡。</p>
+          <div class="eval-links">
+            <a href="report/example-qwen38.html">範例報告：Qwen3.8-27B →</a>
+            <a href="https://github.com/18gogogo/everyone-api/blob/main/docs/evaluation.md">評測方法 →</a>
+          </div>
+        </div>
+        <div class="scores">
+          <div class="score big">
+            <div>
+              <div class="n">34<small>/40</small></div>
+              <div class="l"><b>v4 進階除錯</b>人工複核後 · 加權 85.0%</div>
+            </div>
+            <div class="l" style="text-align:right">Wilson 95%<br>70.9–92.9%</div>
+          </div>
+          <div class="score">
+            <div class="n">37<small>/40</small></div>
+            <div class="l"><b>16K 能力重測</b>92.5%</div>
+          </div>
+          <div class="score">
+            <div class="n">181.93<small>ms</small></div>
+            <div class="l"><b>TTFT 平均</b>第一個字</div>
+          </div>
+          <div class="score">
+            <div class="n">46.34<small>tok/s</small></div>
+            <div class="l"><b>輸出速度</b>7 種場景</div>
+          </div>
+          <div class="score">
+            <div class="n">8K–32K</div>
+            <div class="l"><b>可用上下文</b>128K 需要等待</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="security">
+      <div class="security">
+        <div class="lock" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        </div>
+        <div>
+          <h2>公開的是程式碼，不是你的憑證</h2>
+          <p>這個專案只提供程式碼、範本與去識別化文件。部署時請把以下東西留在自己的機器：</p>
+          <ul>
+            <li><code>.env</code>、SQLite 資料庫、<code>admin_token.txt</code>、備份與日誌</li>
+            <li>朋友的 Key、Telegram Bot Token、Chat ID、後端 API Key</li>
+            <li>真實 IP、Tailscale 位址、SSH 使用者名稱與本機路徑</li>
+            <li>後端連接埠只開放給代理主機；不要讓朋友直連而繞過配額</li>
+          </ul>
+          <p style="margin-top:14px"><a href="https://github.com/18gogogo/everyone-api/blob/main/docs/security.md">安全與私隱檢查清單 →</a></p>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="bmc" href="https://buymeacoffee.com/tenantreview" target="_blank" rel="noopener">
+      <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" loading="lazy">
+    </a>
+    <div class="foot-links">
+      <a href="https://github.com/18gogogo/everyone-api">GitHub</a>
+      <a href="https://github.com/18gogogo/everyone-api/blob/main/README.md">README</a>
+      <a href="report/example-qwen38.html">範例報告</a>
+      <a href="https://github.com/18gogogo/everyone-api/blob/main/docs/faq.md">FAQ</a>
+      <a href="https://github.com/18gogogo/everyone-api/blob/main/LICENSE">MIT License</a>
+    </div>
+    <p class="foot-meta">
+      everyone-api（人人都是api商）· 由一次真實的本地 vLLM 部署整理而成<br>
+      <span class="mono">No tracking. No cookies. Just static HTML.</span>
+    </p>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var btn = document.querySelector("[data-copy]");
+    if (!btn) return;
+    btn.addEventListener("click", function () {
+      var target = document.getElementById(btn.getAttribute("data-copy"));
+      if (!target) return;
+      var text = target.innerText;
+      function done() {
+        btn.textContent = "已複製";
+        setTimeout(function () { btn.textContent = "複製"; }, 1600);
+      }
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done).catch(function () { btn.textContent = "請手動複製"; });
+      } else {
+        var area = document.createElement("textarea");
+        area.value = text;
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        try { document.execCommand("copy"); done(); } catch (e) { btn.textContent = "請手動複製"; }
+        document.body.removeChild(area);
+      }
+    });
+  })();
+</script>
+</body>
+</html>
