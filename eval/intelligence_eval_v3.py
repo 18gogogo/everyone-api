@@ -321,10 +321,11 @@ add("hi_02", "指令遵循",
 def check_if_json_order(r):
     s = r["content"].strip()
     d, good = parse_json(s)
+    has_ws = bool(re.search(r"\s", s))
     cond = (good and isinstance(d, dict) and list(d.keys()) == ["alpha", "beta", "gamma"]
             and d.get("alpha") == 1 and d.get("beta") == {"ok": True}
-            and d.get("gamma") == [1, 2, 3] and not re.search(r"\s", s))
-    return ok(cond, f"parsed={good} keys={list(d.keys()) if isinstance(d,dict) else None} ws={bool(re.search(r'\\s',s))}")
+            and d.get("gamma") == [1, 2, 3] and not has_ws)
+    return ok(cond, f"parsed={good} keys={list(d.keys()) if isinstance(d,dict) else None} ws={has_ws}")
 add("hi_03", "指令遵循",
     "只輸出一個 JSON object，不要 markdown fence，不要任何空白字元。鍵必須按字母順序排列，且只有 alpha、beta、gamma 三個鍵：alpha=1，beta={\"ok\":true}，gamma=[1,2,3]。",
     check_if_json_order, max_tokens=512)
