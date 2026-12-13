@@ -158,10 +158,17 @@ docker compose -f deploy/docker-compose.example.yml up -d --build
 docker compose -f deploy/docker-compose.example.yml logs -f
 ```
 
-資料會存放在 `deploy/data/`（compose 範例的 volume）。管理員 Token 在：
+資料會存放在名為 `token-console-data` 的 Docker volume。管理員 Token 在：
 
 ```bash
-cat deploy/data/admin_token.txt
+docker compose -f deploy/docker-compose.example.yml exec token-console cat /data/admin_token.txt
+```
+
+若想直接備份整個 volume，可先查出實際名稱與掛載路徑（Compose 可能會加專案前綴）：
+
+```bash
+docker volume ls | grep token-console-data
+docker volume inspect <實際名稱>
 ```
 
 ### 4.2 連到主機上的後端
@@ -179,7 +186,7 @@ extra_hosts:
 
 - `TOKEN_CONSOLE_DATA_DIR=/data`，必須掛載 volume，否則重啟會遺失 DB 與 Token。
 - 不要把 Docker socket 掛進容器。
-- 容器內不需要 root；若要更嚴格，可在 Dockerfile 建立非 root 使用者。
+- Dockerfile 已建立非 root 使用者（UID 10001），不需要用 root 長跑。
 - 若使用 `network_mode: host`，`ports` 對應會失效，請自行調整。
 
 ---
